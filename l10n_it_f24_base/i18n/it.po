@@ -1,0 +1,1160 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_it_f24_base
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-12 16:02+0000\n"
+"PO-Revision-Date: 2026-12-12 16:02+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "%(file)s: taxpayer %(vat)s, not %(company)s."
+msgstr "%(file)s: contribuente %(vat)s, non %(company)s."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "%s: not an F24 document."
+msgstr "%s: non è un documento F24."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "A line cannot have both debit and credit amounts."
+msgstr ""
+"Una riga non può avere sia un importo a debito sia un importo a credito."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__act_code
+msgid "ACT Code"
+msgstr "Codice atto"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__act_code
+msgid "ACT code required"
+msgstr "Codice atto obbligatorio"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__imu_acconto
+msgid "Acc."
+msgstr "Acc."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_needaction
+msgid "Action Needed"
+msgstr "Azione richiesta"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__active
+msgid "Active"
+msgstr "Attivo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_ids
+msgid "Activities"
+msgstr "Attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Decorazione eccezione attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_state
+msgid "Activity State"
+msgstr "Stato attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Icona tipo di attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__altro_previdence
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__section__altro_previdence
+msgid "Altri enti previdenziali e assicurativi"
+msgstr "Altri enti previdenziali e assicurativi"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__altro_line_ids
+msgid "Altro Line"
+msgstr "Riga altri enti"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__amount
+msgid "Amount"
+msgstr "Importo"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "An accounting move has already been created for this F24."
+msgstr "Per questo F24 è già stata creata una registrazione contabile."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Annullamento: payment %(protocol)s cancelled on %(date)s."
+msgstr "Annullamento: pagamento %(protocol)s annullato il %(date)s."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_attachment_count
+msgid "Attachment Count"
+msgstr "Numero allegati"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__bank_account_id
+msgid "Bank Account"
+msgstr "Conto bancario"
+
+#. module: l10n_it_f24_base
+#: model:ir.model,name:l10n_it_f24_base.model_res_partner_bank
+msgid "Bank Accounts"
+msgstr "Conti bancari"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Body / Municipality"
+msgstr "Ente / Comune"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_import_form
+msgid "Cancel"
+msgstr "Annulla"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__causale
+msgid "Causale"
+msgstr "Causale"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Causale Contributo"
+msgstr "Causale contributo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__certification_number
+msgid "Certification Number"
+msgstr "Numero certificazione"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Check the payment date"
+msgstr "Verificare la data di pagamento"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__code
+msgid "Code"
+msgstr "Codice"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Codice Ditta"
+msgstr "Codice ditta"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Codice Posizione"
+msgstr "Codice posizione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__codice_tributo
+msgid "Codice Tributo"
+msgstr "Codice tributo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__00t4
+msgid "Codici catastali dei comuni italiani"
+msgstr "Codici catastali dei comuni italiani"
+
+#. module: l10n_it_f24_base
+#: model:ir.model,name:l10n_it_f24_base.model_res_company
+msgid "Companies"
+msgstr "Aziende"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__company_id
+msgid "Company"
+msgstr "Azienda"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Confirm"
+msgstr "Conferma"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24__state__confirmed
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Confirmed"
+msgstr "Confermato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__create_move
+msgid "Create Accounting Move"
+msgstr "Crea registrazione contabile"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Create the accounting move, posted at the payment date."
+msgstr "Crea la registrazione contabile alla data di pagamento."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__create_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__create_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__create_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__create_uid
+msgid "Created by"
+msgstr "Creato da"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__create_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__create_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__create_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__create_date
+msgid "Created on"
+msgstr "Data creazione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__credit_account_id
+msgid "Credit Account"
+msgstr "Conto a credito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__credit
+msgid "Credit Amount"
+msgstr "Importo a credito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__usage_mode__r
+msgid "Credit only"
+msgstr "Solo credito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__date
+msgid "Date"
+msgstr "Data"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__debit_account_id
+msgid "Debit Account"
+msgstr "Conto a debito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__debit
+msgid "Debit Amount"
+msgstr "Importo a debito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__usage_mode__d
+msgid "Debit only"
+msgstr "Solo debito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__usage_mode__e
+msgid "Debit or credit"
+msgstr "Debito o credito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__credit_account_id
+msgid "Default Credit Account"
+msgstr "Conto a credito predefinito"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__debit_account_id
+msgid "Default Debit Account"
+msgstr "Conto a debito predefinito"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid ""
+"Delega: payment date %(date)s, EUR %(amount).2f, protocol %(protocol)s."
+msgstr ""
+"Delega: data di pagamento %(date)s, EUR %(amount).2f, protocollo "
+"%(protocol)s."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__description
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__description
+msgid "Description"
+msgstr "Descrizione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__imu_deduction
+msgid "Detrazione"
+msgstr "Detrazione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__display_name
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__display_name
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__display_name
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__display_name
+msgid "Display Name"
+msgstr "Nome visualizzato"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Download F24 File"
+msgstr "Scarica file F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24__state__draft
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Draft"
+msgstr "Bozza"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__00t1
+msgid "Enti Locali"
+msgstr "Enti locali"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__00t3
+msgid "Enti territoriali emittenti prestiti obbligazionari"
+msgstr "Enti territoriali emittenti prestiti obbligazionari"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__erario
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__section__erario
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Erario"
+msgstr "Erario"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__erario_line_ids
+msgid "Erario Line"
+msgstr "Riga erario"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Every line of section %s needs a causale."
+msgstr "Ogni riga della sezione %s richiede una causale."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Every line of section %s needs a tax code."
+msgstr "Ogni riga della sezione %s richiede un codice tributo."
+
+#. module: l10n_it_f24_base
+#: model:ir.actions.act_window,name:l10n_it_f24_base.action_l10n_it_f24
+#: model:ir.model,name:l10n_it_f24_base.model_l10n_it_f24
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__f24_id
+#: model:ir.ui.menu,name:l10n_it_f24_base.menu_l10n_it_f24
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.res_company_form_inherit_l10n_it_f24_base
+msgid "F24"
+msgstr "F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_res_company__l10n_it_account_f24_clearing_account_id
+msgid "F24 Clearing Account"
+msgstr "Conto transitorio F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_account_tax__l10n_it_f24_codice_tributo_id
+msgid "F24 Code"
+msgstr "Codice F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__attach_id
+msgid "F24 File"
+msgstr "File F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_res_company__l10n_it_account_f24_journal_id
+msgid "F24 Journal"
+msgstr "Registro F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model,name:l10n_it_f24_base.model_l10n_it_f24_line
+msgid "F24 Line"
+msgstr "Riga F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__f24line_ids
+msgid "F24 Lines"
+msgstr "Righe F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_account_setup_bank_manual_config__l10n_it_is_f24_payment
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_res_partner_bank__l10n_it_is_f24_payment
+msgid "F24 Payment Ability"
+msgstr "Abilitato al pagamento F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model,name:l10n_it_f24_base.model_l10n_it_f24_tributecode
+msgid "F24 Tribute Code"
+msgstr "Codice tributo F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.actions.act_window,name:l10n_it_f24_base.action_l10n_it_f24_tribute_code
+#: model:ir.ui.menu,name:l10n_it_f24_base.l10n_it_f24_tribute_codes_menuitem
+msgid "F24 Tribute Codes"
+msgstr "Codici tributo F24"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "F24 clearing"
+msgstr "Transitorio F24"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__file_name
+msgid "File Name"
+msgstr "Nome file"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__financial_office_code
+msgid "Financial Office Code"
+msgstr "Codice ufficio"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_follower_ids
+msgid "Followers"
+msgstr "Seguito da"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Seguito da (partner)"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "Icona Font Awesome es. fa-tasks"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__fornitore_birth_place
+msgid "Fornitore Birth Place"
+msgstr "Luogo di nascita fornitore"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__fornitore_birth_province
+msgid "Fornitore Birth Province"
+msgstr "Provincia di nascita fornitore"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "From (MMAAAA)"
+msgstr "Dal (MMAAAA)"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__has_message
+msgid "Has Message"
+msgstr "Contiene messaggio"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__id
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__id
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__id
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__imu_operation_id
+msgid "IMU Operation Identifier"
+msgstr "Identificativo operazione IMU"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "IMU and Local Taxes"
+msgstr "IMU e altri tributi locali"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__imu
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__section__imu
+msgid "IMU e altri tributi locali"
+msgstr "IMU e altri tributi locali"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__inail
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__section__inail
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "INAIL"
+msgstr "INAIL"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__inail_reference_number
+msgid "INAIL Reference Number"
+msgstr "Numero di riferimento INAIL"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__inail_check_code
+msgid "INAIL c.c."
+msgstr "C.C. INAIL"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__inps
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__section__inps
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "INPS"
+msgstr "INPS"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__office_code
+msgid "INPS (4), INAIL (5) or other body (5) office."
+msgstr "Sede INPS (4), INAIL (5) o altro ente (5)."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__causale
+msgid "INPS or other body: causale contributo. INAIL: causale."
+msgstr "INPS o altro ente: causale contributo. INAIL: causale."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__reference
+msgid "INPS: matricola. INAIL: codice ditta. Other body: codice posizione."
+msgstr "INPS: matricola. INAIL: codice ditta. Altro ente: codice posizione."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_exception_icon
+msgid "Icon"
+msgstr "Icona"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Icona per indicare un'attività eccezione."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Se selezionata, nuovi messaggi richiedono attenzione."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__message_has_error
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Se selezionata, alcuni messaggi presentano un errore di consegna."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__imu_property_changed
+msgid "Immob. variati"
+msgstr "Immob. variati"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_import_form
+msgid "Import"
+msgstr "Importa"
+
+#. module: l10n_it_f24_base
+#: model:ir.actions.act_window,name:l10n_it_f24_base.action_l10n_it_f24_import
+#: model:ir.model,name:l10n_it_f24_base.model_l10n_it_f24_import
+msgid "Import F24 PDFs"
+msgstr "Importa PDF F24"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_tree
+msgid "Import PDF"
+msgstr "Importa PDF"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Imported F24"
+msgstr "F24 importati"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__imu_line_ids
+msgid "Imu Line"
+msgstr "Riga IMU"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__inail_line_ids
+msgid "Inail Line"
+msgstr "Riga INAIL"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_account_setup_bank_manual_config__l10n_it_is_f24_payment
+#: model:ir.model.fields,help:l10n_it_f24_base.field_res_partner_bank__l10n_it_is_f24_payment
+msgid "Indicates whether this bank account is used for F24 payments."
+msgstr "Indica se questo conto bancario è usato per pagare gli F24."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__inps_line_ids
+msgid "Inps Line"
+msgstr "Riga INPS"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24__sent_by__intermediary
+msgid "Intermediary"
+msgstr "Intermediario"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Internal error: record %(type)s is %(len)s characters long."
+msgstr "Errore interno: il record %(type)s è lungo %(len)s caratteri."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_is_follower
+msgid "Is Follower"
+msgstr "Sta seguendo"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Its lines could not be read: check them by hand."
+msgstr "Non è stato possibile leggerne le righe: verificarle a mano."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__write_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__write_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__write_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__write_uid
+msgid "Last Updated by"
+msgstr "Ultimo aggiornamento di"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__write_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__write_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__write_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__write_date
+msgid "Last Updated on"
+msgstr "Ultimo aggiornamento il"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_from
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_to
+msgid "MMAAAA"
+msgstr "MMAAAA"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Mark as Sent"
+msgstr "Segna come inviato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__reference
+msgid "Matricola / Posizione"
+msgstr "Matricola / Posizione"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Matricola INPS"
+msgstr "Matricola INPS"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__max_ref_year
+msgid "Max reference year"
+msgstr "Anno di riferimento massimo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__00mm
+msgid "Mese"
+msgstr "Mese"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_has_error
+msgid "Message Delivery error"
+msgstr "Errore di consegna messaggio"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_ids
+msgid "Messages"
+msgstr "Messaggi"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Missing credit account for F24 line %s."
+msgstr "Manca il conto a credito per la riga F24 %s."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Missing debit account for F24 line %s."
+msgstr "Manca il conto a debito per la riga F24 %s."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_tributecode__usage_mode
+msgid "Modalità di utilizzo, as in the Agenzia delle Entrate table."
+msgstr "Modalità di utilizzo, come nella tabella dell'Agenzia delle Entrate."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Scadenza mia attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__file_name
+msgid ""
+"Name of the .f24 file, as Desktop Telematico will show it: 3 to 26 letters, "
+"digits, '-' or '_'."
+msgstr ""
+"Nome del file .f24 come lo mostrerà Desktop Telematico: da 3 a 26 caratteri "
+"tra lettere, cifre, '-' e '_'."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Scadenza prossima attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_summary
+msgid "Next Activity Summary"
+msgstr "Riepilogo prossima attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_type_id
+msgid "Next Activity Type"
+msgstr "Tipologia prossima attività"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__ref_year__0000
+msgid "None"
+msgstr "Nessuno"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Numero di azioni"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__imu_property_count
+msgid "Number of Properties"
+msgstr "Numero di immobili"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_has_error_counter
+msgid "Number of errors"
+msgstr "Numero di errori"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Numero di messaggi che richiedono un'azione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Numero di messaggi con errore di consegna"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__office_code
+msgid "Office code required"
+msgstr "Codice ufficio obbligatorio"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Other Bodies"
+msgstr "Altri enti"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__other_ente_code
+msgid "Other Social Security Body Code"
+msgstr "Codice altro ente previdenziale"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__attachment_ids
+msgid "PDF Files"
+msgstr "File PDF"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24__state__paid
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Paid"
+msgstr "Pagato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__payment_date
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Payment Date"
+msgstr "Data di pagamento"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Payment Month"
+msgstr "Mese di pagamento"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Payment cancelled"
+msgstr "Pagamento annullato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__period_from
+msgid "Period From"
+msgstr "Periodo dal"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__period_to
+msgid "Period To"
+msgstr "Periodo al"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__protocol_number
+msgid "Protocol Number"
+msgstr "Numero di protocollo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__00t2
+msgid "Province italiane"
+msgstr "Province italiane"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Quietanza: paid on %(date)s, EUR %(amount).2f, protocol %(protocol)s."
+msgstr ""
+"Quietanza: pagato il %(date)s, EUR %(amount).2f, protocollo %(protocol)s."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__nnrr
+msgid "Rateazione"
+msgstr "Rateazione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__rateazione
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__rateazione
+msgid "Rateazione/Regione/Provincia"
+msgstr "Rateazione/Regione/Provincia"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__imu_ravvedimento
+msgid "Ravv."
+msgstr "Ravv."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__reconciled
+msgid "Reconciled"
+msgstr "Riconciliato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__name
+msgid "Reference"
+msgstr "Riferimento"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__ref_year
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__ref_year
+msgid "Reference Year"
+msgstr "Anno di riferimento"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Region"
+msgstr "Regione"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__ente_code
+msgid "Region / Body"
+msgstr "Regione / Ente"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__regioni
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__rateazione__00t0
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__section__regioni
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Regioni"
+msgstr "Regioni"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__regioni_line_ids
+msgid "Regioni Line"
+msgstr "Riga regioni"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__ente_code
+msgid ""
+"Regioni: region code (2). IMU: municipality (cadastral code) or body code "
+"(4)."
+msgstr ""
+"Regioni: codice regione (2). IMU: comune (codice catastale) o codice ente "
+"(4)."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__move_id
+msgid "Related Move"
+msgstr "Registrazione collegata"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Reset to Draft"
+msgstr "Reimposta a bozza"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__residual
+msgid "Residual Amount"
+msgstr "Importo residuo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__activity_user_id
+msgid "Responsible User"
+msgstr "Utente responsabile"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid ""
+"Ricevuta di invio of file %(file)s: protocol %(protocol)s, payment date "
+"%(date)s, EUR %(amount).2f."
+msgstr ""
+"Ricevuta di invio del file %(file)s: protocollo %(protocol)s, data di "
+"pagamento %(date)s, EUR %(amount).2f."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "Errore di consegna SMS"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__imu_saldo
+msgid "Saldo"
+msgstr "Saldo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__section
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__section
+msgid "Section"
+msgstr "Sezione"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid ""
+"Section %(section)s has %(count)s lines but the F24 form holds %(rows)s: "
+"split it into two F24s."
+msgstr ""
+"La sezione %(section)s ha %(count)s righe ma il modello F24 ne contiene "
+"%(rows)s: dividerlo in due F24."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__office_code
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Sede"
+msgstr "Sede"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24__state__sent
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Sent"
+msgstr "Inviato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__sent_by
+msgid "Sent By"
+msgstr "Inviato da"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Sent by Intermediary"
+msgstr "Inviato dall'intermediario"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Set the code of the other social security body."
+msgstr "Impostare il codice dell'altro ente previdenziale."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Some files were not imported"
+msgstr "Alcuni file non sono stati importati"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__state
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Status"
+msgstr "Stato"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr ""
+"Stato basato sulle attività\n"
+"In ritardo: scadenza già superata\n"
+"Oggi: attività in data odierna\n"
+"Pianificato: attività future."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__amount
+msgid "Sum of the lines; set by hand only for an F24 tracked without lines."
+msgstr ""
+"Somma delle righe; si imposta a mano solo per un F24 tracciato senza righe."
+
+#. module: l10n_it_f24_base
+#: model:ir.model,name:l10n_it_f24_base.model_account_tax
+msgid "Tax"
+msgstr "Imposta"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Tax Code"
+msgstr "Codice tributo"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Taxpayer"
+msgstr "Contribuente"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid ""
+"The F24 file name must have 3 to 26 characters among letters, digits, '-' "
+"and '_' (Desktop Telematico)."
+msgstr ""
+"Il nome del file F24 deve avere da 3 a 26 caratteri tra lettere, cifre, '-' "
+"e '_' (Desktop Telematico)."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "The F24 has no lines."
+msgstr "L'F24 non ha righe."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid ""
+"The company must have an F24 clearing account to create the accounting move."
+msgstr ""
+"Per creare la registrazione contabile l'azienda deve avere un conto "
+"transitorio F24."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "The company must have an F24 journal to create the accounting move."
+msgstr ""
+"Per creare la registrazione contabile l'azienda deve avere un registro F24."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid ""
+"The document has no payment date: it was set to the day protocol %s was "
+"sent."
+msgstr ""
+"Il documento non ha la data di pagamento: è stata impostata al giorno di "
+"invio del protocollo %s."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "The total amount of the F24 cannot be negative."
+msgstr "Il totale dell'F24 non può essere negativo."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "This F24 is sent by the intermediary: no file."
+msgstr "Questo F24 è inviato dall'intermediario: nessun file."
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "To (MMAAAA)"
+msgstr "Al (MMAAAA)"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_tree
+msgid "Total"
+msgstr "Totale"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__amount
+msgid "Total Amount"
+msgstr "Importo totale"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Tipo di attività eccezione sul record."
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_import_form
+msgid ""
+"Upload deleghe F24 (to pay, or printed after sending), quietanze,\n"
+"                    ricevute di invio and annullamenti. Each one is attached to the F24\n"
+"                    with the same protocol, file name, or payment date and amount;\n"
+"                    otherwise a new F24 is created."
+msgstr ""
+"Caricare deleghe F24 (da pagare, o stampate dopo l'invio), quietanze, "
+"ricevute di invio e annullamenti. Ognuno viene allegato all'F24 con lo "
+"stesso protocollo, nome file, o data di pagamento e importo; altrimenti "
+"viene creato un nuovo F24."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24__sent_by__company
+msgid "Us"
+msgstr "Noi"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__sent_by
+msgid ""
+"Us: the file is generated here and sent with Desktop Telematico or F24 web. "
+"Intermediary: the commercialista or payroll consultant sends it; it is "
+"tracked here (lines, receipts, accounting) but no file is generated."
+msgstr ""
+"Noi: il file viene generato qui e inviato con Desktop Telematico o F24 web. "
+"Intermediario: lo invia il commercialista o il consulente del lavoro; qui "
+"viene tracciato (righe, ricevute, contabilità) ma non viene generato alcun "
+"file."
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__usage_mode
+msgid "Usage Mode"
+msgstr "Modalità di utilizzo"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__website_message_ids
+msgid "Website Messages"
+msgstr "Messaggi sito web"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__website_message_ids
+msgid "Website communication history"
+msgstr "Cronologia comunicazioni sito web"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_tributecode__ref_year__aaaa
+msgid "Year"
+msgstr "Anno"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "You cannot confirm an F24 without lines."
+msgstr "Non è possibile confermare un F24 senza righe."
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "e.g. IVA and withholdings November"
+msgstr "es. IVA e ritenute novembre"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "it cancels payment %s, which is not tracked here."
+msgstr "annulla il pagamento %s, che non è tracciato qui."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid ""
+"no payment date and no matching F24: import it with its receipt or "
+"quietanza, or create the F24 first."
+msgstr ""
+"nessuna data di pagamento e nessun F24 corrispondente: importarlo con la sua"
+" ricevuta o quietanza, oppure creare prima l'F24."
