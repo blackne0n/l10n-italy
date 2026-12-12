@@ -88,7 +88,9 @@ class F24(models.Model):
         string="Total Amount",
         compute="_compute_amount",
         store=True,
+        readonly=False,
         tracking=True,
+        help="Sum of the lines; set by hand only for an F24 tracked without lines.",
     )
     payment_date = fields.Date(
         required=True,
@@ -216,7 +218,10 @@ class F24(models.Model):
     @api.depends("f24line_ids.amount")
     def _compute_amount(self):
         for record in self:
-            record.amount = sum(record.f24line_ids.mapped("amount"))
+            if record.f24line_ids:
+                record.amount = sum(record.f24line_ids.mapped("amount"))
+            else:
+                record.amount = record.amount
 
     @api.depends(
         "state", "move_id.line_ids.amount_residual", "move_id.line_ids.currency_id"
@@ -244,7 +249,7 @@ class F24(models.Model):
     def action_mark_sent(self):
         """The F24 was sent (by us or by the intermediary): freeze its file."""
         for record in self.filtered(lambda r: r.state == "draft"):
-            if record.sent_by == "company" and not record.attach_id:
+            if record.sent_by == "company" and record.f24line_ids and not record.attach_id:
                 record._store_f24_file()
             record.state = "sent"
 

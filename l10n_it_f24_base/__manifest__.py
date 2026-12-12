@@ -19,6 +19,7 @@
         "security/ir.model.access.csv",
         "data/ir_sequence.xml",
         "data/f24_tribute_codes.xml",
+        "wizards/f24_import.xml",
         "views/f24.xml",
     ],
     "installable": True,

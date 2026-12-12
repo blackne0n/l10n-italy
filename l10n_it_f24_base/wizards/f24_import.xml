@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_l10n_it_f24_import_form" model="ir.ui.view">
+        <field name="name">l10n_it.f24.import.form</field>
+        <field name="model">l10n_it.f24.import</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>
+                    Upload deleghe F24 (to pay, or printed after sending), quietanze,
+                    ricevute di invio and annullamenti. Each one is attached to the F24
+                    with the same protocol, file name, or payment date and amount;
+                    otherwise a new F24 is created.
+                </p>
+                <field name="attachment_ids" widget="many2many_binary" />
+                <footer>
+                    <button
+                        name="action_import"
+                        string="Import"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_l10n_it_f24_import" model="ir.actions.act_window">
+        <field name="name">Import F24 PDFs</field>
+        <field name="res_model">l10n_it.f24.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

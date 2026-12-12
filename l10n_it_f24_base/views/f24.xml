@@ -7,6 +7,14 @@
                 decoration-muted="state == 'paid'"
                 decoration-info="state == 'draft'"
             >
+                <header>
+                    <button
+                        name="%(action_l10n_it_f24_import)d"
+                        type="action"
+                        string="Import PDF"
+                        display="always"
+                    />
+                </header>
                 <field name="name" />
                 <field name="description" />
                 <field name="payment_date" />
@@ -127,7 +135,10 @@
                     <group>
                         <group>
                             <field name="payment_date" readonly="state != 'draft'" />
-                            <field name="amount" />
+                            <field
+                                name="amount"
+                                readonly="f24line_ids or state != 'draft'"
+                            />
                             <field name="sent_by" readonly="state != 'draft'" />
                             <field name="protocol_number" />
                             <field
