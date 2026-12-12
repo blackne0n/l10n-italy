@@ -97,7 +97,11 @@ def _date(text, fmt):
 def _quietanza_lines(rows):
     lines = []
     start = next(
-        (i for i, row in enumerate(rows) if "DETTAGLIODEITRIBUTI" in dict(row).values()),
+        (
+            i
+            for i, row in enumerate(rows)
+            if "DETTAGLIODEITRIBUTI" in dict(row).values()
+        ),
         len(rows),
     )
     for row in rows[start + 1 :]:
@@ -210,12 +214,16 @@ def parse_f24_pdf(data):
     text = " ".join(token for row in rows for _x, token in row)
     match = re.search(r"IT\d\d[A-Z]\d{10}[0-9A-Z]{12}", text)
     doc = {"iban": match and match.group(0), "lines": []}
-    match = re.search(r"(?:CODICEFISCALE|CONTRIBUENTE) ((?:[0-9A-Z] ){10,15}[0-9A-Z])\b", text)
+    match = re.search(
+        r"(?:CODICEFISCALE|CONTRIBUENTE) ((?:[0-9A-Z] ){10,15}[0-9A-Z])\b", text
+    )
     match = match or re.search(r"Contribuente: ([0-9A-Z]{11,16})\b", text)
     doc["vat"] = match and match.group(1).replace(" ", "")
     if "QUIETANZA" in text:
         doc["kind"] = "quietanza"
-        match = re.search(r"PROTOCOLLOTELEMATICO Saldodelega (\d{17}) \d{6} (\S+)", text)
+        match = re.search(
+            r"PROTOCOLLOTELEMATICO Saldodelega (\d{17}) \d{6} (\S+)", text
+        )
         doc["protocol"] = match and match.group(1)
         doc["amount"] = match and _amount(match.group(2))
         match = re.search(r"DATADELVERSAMENTO ((?:\d ){8})", text)
@@ -233,7 +241,9 @@ def parse_f24_pdf(data):
         match = re.search(r"protocollo (\d{17}) al seguente file: (\S+)", text)
         doc["protocol"] = match and match.group(1)
         doc["file_name"] = match and match.group(2).rsplit(".", 1)[0]
-        match = re.search(r"Data versamento : (\S+) Importo versamento : E\. (\S+)", text)
+        match = re.search(
+            r"Data versamento : (\S+) Importo versamento : E\. (\S+)", text
+        )
         doc["payment_date"] = match and _date(match.group(1), "%d-%m-%Y")
         doc["amount"] = match and _amount(match.group(2))
     elif "DELEGAIRREVOCABILEA:" in text:
@@ -295,7 +305,11 @@ class F24Import(models.TransientModel):
             elif doc["vat"] and doc["vat"] not in codes:
                 skipped.append(
                     _("%(file)s: taxpayer %(vat)s, not %(company)s.")
-                    % {"file": attachment.name, "vat": doc["vat"], "company": company.name}
+                    % {
+                        "file": attachment.name,
+                        "vat": doc["vat"],
+                        "company": company.name,
+                    }
                 )
             else:
                 docs.append((attachment, doc))
@@ -351,11 +365,15 @@ class F24Import(models.TransientModel):
         F24 = self.env["l10n_it.f24"]
         domain = [("company_id", "=", self.env.company.id)]
         if doc.get("protocol"):
-            f24 = F24.search(domain + [("protocol_number", "=", doc["protocol"])], limit=1)
+            f24 = F24.search(
+                domain + [("protocol_number", "=", doc["protocol"])], limit=1
+            )
             if f24:
                 return f24
         if doc.get("file_name"):
-            f24 = F24.search(domain + [("file_name", "=ilike", doc["file_name"])], limit=1)
+            f24 = F24.search(
+                domain + [("file_name", "=ilike", doc["file_name"])], limit=1
+            )
             if f24:
                 return f24
         if not doc.get("payment_date"):
@@ -367,7 +385,9 @@ class F24Import(models.TransientModel):
                 ("protocol_number", "=", False),
             ]
         ).filtered(
-            lambda f: not float_compare(f.amount, doc["amount"] or 0.0, precision_digits=2)
+            lambda f: not float_compare(
+                f.amount, doc["amount"] or 0.0, precision_digits=2
+            )
         )[:1]
 
     def _create_f24(self, attachment, doc):
@@ -391,7 +411,8 @@ class F24Import(models.TransientModel):
             limit=1,
         )
         keys = dict.fromkeys(
-            line.get("code") or line.get("causale") for line in (doc["lines"] if lines else [])
+            line.get("code") or line.get("causale")
+            for line in (doc["lines"] if lines else [])
         )
         # Sent outside Odoo when it has a protocol: tracked, no file generated
         return self.env["l10n_it.f24"].create(
@@ -445,10 +466,20 @@ class F24Import(models.TransientModel):
             "file": doc.get("file_name") or "-",
         }
         body = {
-            "delega": _("Delega: payment date %(date)s, EUR %(amount).2f, protocol %(protocol)s."),
-            "quietanza": _("Quietanza: paid on %(date)s, EUR %(amount).2f, protocol %(protocol)s."),
-            "ricevuta": _("Ricevuta di invio of file %(file)s: protocol %(protocol)s, payment date %(date)s, EUR %(amount).2f."),
-            "annullamento": _("Annullamento: payment %(protocol)s cancelled on %(date)s."),
+            "delega": _(
+                "Delega: payment date %(date)s, EUR %(amount).2f, "
+                "protocol %(protocol)s."
+            ),
+            "quietanza": _(
+                "Quietanza: paid on %(date)s, EUR %(amount).2f, protocol %(protocol)s."
+            ),
+            "ricevuta": _(
+                "Ricevuta di invio of file %(file)s: protocol %(protocol)s, "
+                "payment date %(date)s, EUR %(amount).2f."
+            ),
+            "annullamento": _(
+                "Annullamento: payment %(protocol)s cancelled on %(date)s."
+            ),
         }[doc["kind"]] % values
         if doc["lines"] is None:
             body += " " + _("Its lines could not be read: check them by hand.")

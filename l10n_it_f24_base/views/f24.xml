@@ -3,10 +3,7 @@
         <field name="name">l10n_it.f24.tree</field>
         <field name="model">l10n_it.f24</field>
         <field name="arch" type="xml">
-            <list
-                decoration-muted="state == 'paid'"
-                decoration-info="state == 'draft'"
-            >
+            <list decoration-muted="state == 'paid'" decoration-info="state == 'draft'">
                 <header>
                     <button
                         name="%(action_l10n_it_f24_import)d"
@@ -43,8 +40,16 @@
                 <field name="name" />
                 <field name="description" />
                 <field name="protocol_number" />
-                <field name="f24line_ids" string="Tax Code" filter_domain="['|', ('f24line_ids.codice_tributo.code', '=', self), ('f24line_ids.causale', '=', self)]" />
-                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]" />
+                <field
+                    name="f24line_ids"
+                    string="Tax Code"
+                    filter_domain="['|', ('f24line_ids.codice_tributo.code', '=', self), ('f24line_ids.causale', '=', self)]"
+                />
+                <filter
+                    name="draft"
+                    string="Draft"
+                    domain="[('state', '=', 'draft')]"
+                />
                 <filter name="sent" string="Sent" domain="[('state', '=', 'sent')]" />
                 <filter
                     name="confirmed"
@@ -150,7 +155,10 @@
                         <group>
                             <field name="date" readonly="state != 'draft'" />
                             <field name="bank_account_id" readonly="state != 'draft'" />
-                            <field name="company_id" groups="base.group_multi_company" />
+                            <field
+                                name="company_id"
+                                groups="base.group_multi_company"
+                            />
                             <field name="create_move" invisible="move_id" />
                             <field name="move_id" />
                             <field name="attach_id" invisible="not attach_id" />
@@ -172,8 +180,14 @@
                                         required="1"
                                     />
                                     <field name="rateazione" />
-                                    <field name="ref_year" options="{'format': false}" />
-                                    <field name="certification_number" optional="hide" />
+                                    <field
+                                        name="ref_year"
+                                        options="{'format': false}"
+                                    />
+                                    <field
+                                        name="certification_number"
+                                        optional="hide"
+                                    />
                                     <field name="debit" sum="Total" />
                                     <field name="credit" sum="Total" />
                                     <field name="debit_account_id" optional="hide" />
@@ -186,7 +200,10 @@
                                         name="financial_office_code"
                                         readonly="state != 'draft'"
                                     />
-                                    <field name="act_code" readonly="state != 'draft'" />
+                                    <field
+                                        name="act_code"
+                                        readonly="state != 'draft'"
+                                    />
                                 </group>
                             </group>
                         </page>
@@ -198,7 +215,11 @@
                             >
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
-                                    <field name="office_code" string="Sede" required="1" />
+                                    <field
+                                        name="office_code"
+                                        string="Sede"
+                                        required="1"
+                                    />
                                     <field
                                         name="causale"
                                         string="Causale Contributo"
@@ -222,7 +243,11 @@
                             >
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
-                                    <field name="ente_code" string="Region" required="1" />
+                                    <field
+                                        name="ente_code"
+                                        string="Region"
+                                        required="1"
+                                    />
                                     <field
                                         name="codice_tributo"
                                         domain="[('section', '=', 'regioni')]"
@@ -230,7 +255,10 @@
                                         required="1"
                                     />
                                     <field name="rateazione" />
-                                    <field name="ref_year" options="{'format': false}" />
+                                    <field
+                                        name="ref_year"
+                                        options="{'format': false}"
+                                    />
                                     <field name="debit" sum="Total" />
                                     <field name="credit" sum="Total" />
                                     <field name="debit_account_id" optional="hide" />
@@ -252,7 +280,10 @@
                                         required="1"
                                     />
                                     <field name="imu_ravvedimento" optional="show" />
-                                    <field name="imu_property_changed" optional="hide" />
+                                    <field
+                                        name="imu_property_changed"
+                                        optional="hide"
+                                    />
                                     <field name="imu_acconto" optional="show" />
                                     <field name="imu_saldo" optional="show" />
                                     <field name="imu_property_count" optional="hide" />
@@ -263,7 +294,10 @@
                                         required="1"
                                     />
                                     <field name="rateazione" />
-                                    <field name="ref_year" options="{'format': false}" />
+                                    <field
+                                        name="ref_year"
+                                        options="{'format': false}"
+                                    />
                                     <field name="imu_deduction" optional="hide" />
                                     <field name="debit" sum="Total" />
                                     <field name="credit" sum="Total" />
@@ -288,7 +322,11 @@
                             >
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
-                                    <field name="office_code" string="Sede" required="1" />
+                                    <field
+                                        name="office_code"
+                                        string="Sede"
+                                        required="1"
+                                    />
                                     <field
                                         name="reference"
                                         string="Codice Ditta"

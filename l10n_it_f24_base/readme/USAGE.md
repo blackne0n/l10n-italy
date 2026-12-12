@@ -1,0 +1,21 @@
+**F24 prepared here**
+
+1. Accounting > Journal Entries > F24: create an F24 with a description
+   (it becomes the file name: letters, digits, `-` and `_`, at most 26
+   characters, as Desktop Telematico requires) and its lines, one tab per
+   section.
+2. Download the .f24 file, check and send it with Desktop Telematico (or
+   F24 web), then press "Mark as Sent" and type the protocol: the file is
+   frozen from then on.
+3. Confirm to create the accounting entry, posted at the payment date.
+   The F24 becomes paid when the bank statement reconciles it.
+
+**F24 from documents**
+
+"Import PDF" in the F24 list takes many PDFs at once: deleghe to pay or
+printed by the Agenzia after sending, quietanze, ricevute di invio and
+annullamenti. Each document goes to the chatter of the F24 with the same
+protocol, file name, or payment date and amount; otherwise a new F24 is
+created (sent by the intermediary for quietanze and for deleghe of an
+intermediary). Lines are created only when they add up to the saldo of the
+document. An annullamento adds a note and an activity.

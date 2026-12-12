@@ -170,9 +170,7 @@ class F24(models.Model):
     financial_office_code = fields.Char(size=3)
     act_code = fields.Char(string="ACT Code", size=11)
     imu_operation_id = fields.Char(string="IMU Operation Identifier", size=18)
-    other_ente_code = fields.Char(
-        string="Other Social Security Body Code", size=4
-    )
+    other_ente_code = fields.Char(string="Other Social Security Body Code", size=4)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -202,7 +200,9 @@ class F24(models.Model):
     def _compute_file_name(self):
         for record in self:
             slug = self._slug_file_name(record.description)
-            record.file_name = slug if len(slug) >= 3 else self._slug_file_name(record.name)
+            record.file_name = (
+                slug if len(slug) >= 3 else self._slug_file_name(record.name)
+            )
 
     @api.constrains("file_name")
     def _check_file_name(self):
@@ -249,7 +249,11 @@ class F24(models.Model):
     def action_mark_sent(self):
         """The F24 was sent (by us or by the intermediary): freeze its file."""
         for record in self.filtered(lambda r: r.state == "draft"):
-            if record.sent_by == "company" and record.f24line_ids and not record.attach_id:
+            if (
+                record.sent_by == "company"
+                and record.f24line_ids
+                and not record.attach_id
+            ):
                 record._store_f24_file()
             record.state = "sent"
 
@@ -655,7 +659,9 @@ class F24(models.Model):
         # Model type (90)
         record += "A"
         lines = {
-            section: self.f24line_ids.filtered(lambda line, s=section: line.section == s)
+            section: self.f24line_ids.filtered(
+                lambda line, s=section: line.section == s
+            )
             for section in SECTION_ROWS
         }
         # Erario (91): office, act, 6 rows of 58
@@ -754,7 +760,9 @@ class F24(models.Model):
         debit = sum(lines.mapped("debit"))
         credit = sum(lines.mapped("credit"))
         sign = " " if not (debit or credit) else "N" if credit > debit else "P"
-        return record + _cents(debit) + _cents(credit) + sign + _cents(abs(debit - credit))
+        return (
+            record + _cents(debit) + _cents(credit) + sign + _cents(abs(debit - credit))
+        )
 
     def _print_z_record(self):
         self.ensure_one()
@@ -790,9 +798,7 @@ class F24Line(models.Model):
         required=True,
     )
 
-    codice_tributo = fields.Many2one(
-        string="Codice Tributo", comodel_name="l10n_it.f24.tributecode"
-    )
+    codice_tributo = fields.Many2one(comodel_name="l10n_it.f24.tributecode")
     certification_number = fields.Char(size=16)
     rateazione = fields.Char(string="Rateazione/Regione/Provincia", size=4)
     ref_year = fields.Integer(string="Reference Year")
@@ -864,9 +870,9 @@ class F24TributeCode(models.Model):
     active = fields.Boolean(default=True)
     usage_mode = fields.Selection(
         selection=[
-            ("d", "D"),
-            ("e", "E (debit or credit)"),
-            ("r", "R"),
+            ("d", "Debit only"),
+            ("e", "Debit or credit"),
+            ("r", "Credit only"),
         ],
         help="Modalità di utilizzo, as in the Agenzia delle Entrate table.",
         required=True,

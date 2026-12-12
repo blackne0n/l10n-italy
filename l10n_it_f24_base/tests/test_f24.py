@@ -1,0 +1,439 @@
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
+import io
+
+from reportlab.pdfgen import canvas
+
+from odoo import Command
+from odoo.exceptions import UserError, ValidationError
+from odoo.tests import TransactionCase, tagged
+
+from ..wizards.f24_import import parse_f24_pdf
+
+CF = "12345670546"  # synthetic partita IVA, the example of l10n_it_edi
+
+
+def fake_pdf(rows):
+    """A PDF with text at (x, top) positions, as F24 documents place it."""
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=(595, 842))
+    pdf.setFont("Helvetica", 8)
+    for top, cells in rows:
+        for x, text in cells:
+            pdf.drawString(x, 842 - top, text)
+    pdf.save()
+    return buffer.getvalue()
+
+
+def spaced(x, text, step=14):
+    return [(x + i * step, char) for i, char in enumerate(text)]
+
+
+def quietanza(cf=CF):
+    return fake_pdf(
+        [
+            (60, [(176, "QUIETANZA"), (260, "DI"), (281, "VERSAMENTO")]),
+            (100, [(29, "PROTOCOLLOTELEMATICO"), (371, "Saldodelega")]),
+            (110, [(165, "27011812345678901"), (300, "000001"), (516, "1.189,,96")]),
+            (130, [(29, "DATADELVERSAMENTO")]),
+            (140, spaced(162, "18012027") + [(357, "ABI"), (380, "12345")]),
+            (160, [(24, "CONTRIBUENTE")]),
+            (170, [(29, "CODICEFISCALE")] + spaced(120, cf)),
+            (200, [(24, "DETTAGLIODEITRIBUTI")]),
+            (
+                220,
+                [
+                    (31, "ERARIO"),
+                    (154, "1001"),
+                    (325, "12"),
+                    (362, "2026"),
+                    (449, "464,97"),
+                    (546, "0,00"),
+                ],
+            ),
+            (
+                230,
+                [
+                    (31, "INPS"),
+                    (118, "8901"),
+                    (154, "C10"),
+                    (204, "12345ROMA"),
+                    (325, "12"),
+                    (341, "2026"),
+                    (449, "664,00"),
+                    (546, "0,00"),
+                ],
+            ),
+            (
+                240,
+                [
+                    (31, "REGIONI"),
+                    (118, "13"),
+                    (154, "3802"),
+                    (325, "00/12"),
+                    (362, "2026"),
+                    (454, "53,14"),
+                    (546, "0,00"),
+                ],
+            ),
+            (
+                250,
+                [
+                    (31, "TRIB.LOCALI"),
+                    (118, "A859"),
+                    (154, "3847"),
+                    (325, "00/12"),
+                    (362, "2026"),
+                    (460, "7,85"),
+                    (546, "0,00"),
+                ],
+            ),
+        ]
+    )
+
+
+QUIETANZA = quietanza()
+
+DELEGA = fake_pdf(
+    [
+        (
+            40,
+            [
+                (24, "Azienda"),
+                (106, "Scadenza"),
+                (154, "18/01/2027"),
+                (371, "Mod.invio"),
+                (425, "Entratel"),
+                (474, "intermediario"),
+            ],
+        ),
+        (60, [(244, "DELEGAIRREVOCABILEA:")]),
+        (80, [(24, "CONTRIBUENTE")]),
+        (90, spaced(115, CF)),
+        (120, [(24, "SEZIONEERARIO")]),
+        (130, [(174, "1001"), (232, "0012"), (282, "2026"), (368, "46497")]),
+        (140, [(174, "6099"), (232, "0101"), (282, "2026"), (440, "10000")]),
+        (150, [(368, "36497"), (489, "+")]),
+        (170, [(24, "SEZIONEINPS")]),
+        (
+            180,
+            [
+                (20, "8901"),
+                (55, "C10"),
+                (92, "12345ROMA"),
+                (222, "12"),
+                (238, "2026"),
+                (367, "664"),
+                (389, "00"),
+            ],
+        ),
+        (300, [(24, "FIRMA"), (330, "SALDOFINALE")]),
+        (310, [(463, "EURO"), (530, "1.02897")]),
+    ]
+)
+
+
+@tagged("post_install", "-at_install")
+class TestF24(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.company
+        cls.company.partner_id.write(
+            {"name": "Test F24 SRL", "is_company": True, "l10n_it_codice_fiscale": CF}
+        )
+        cls.bank = cls.env["res.partner.bank"].create(
+            {
+                "partner_id": cls.company.partner_id.id,
+                "acc_number": "IT60X0542811101000000123456",
+                "l10n_it_is_f24_payment": True,
+            }
+        )
+        Code = cls.env["l10n_it.f24.tributecode"]
+        cls.code = {
+            code: Code.search([("code", "=", code)], limit=1)
+            for code in ("1001", "6099", "3802", "3847")
+        }
+        cls.F24 = cls.env["l10n_it.f24"]
+
+    def _f24(self, lines, **vals):
+        return self.F24.create(
+            dict(
+                {
+                    "description": "Test",
+                    "payment_date": "2027-01-18",
+                    "bank_account_id": self.bank.id,
+                    "f24line_ids": [Command.create(line) for line in lines],
+                },
+                **vals,
+            )
+        )
+
+    def _all_sections(self):
+        return self._f24(
+            [
+                {
+                    "codice_tributo": self.code["1001"].id,
+                    "rateazione": "0011",
+                    "ref_year": 2026,
+                    "debit": 458.14,
+                },
+                {
+                    "codice_tributo": self.code["6099"].id,
+                    "rateazione": "0101",
+                    "ref_year": 2026,
+                    "credit": 100.0,
+                },
+                {
+                    "section": "inps",
+                    "office_code": "8901",
+                    "causale": "C10",
+                    "reference": "12345ROMA",
+                    "period_from": "112026",
+                    "debit": 662.40,
+                },
+                {
+                    "section": "regioni",
+                    "ente_code": "13",
+                    "codice_tributo": self.code["3802"].id,
+                    "rateazione": "0011",
+                    "ref_year": 2025,
+                    "debit": 53.01,
+                },
+                {
+                    "section": "imu",
+                    "ente_code": "A859",
+                    "codice_tributo": self.code["3847"].id,
+                    "imu_acconto": True,
+                    "rateazione": "0011",
+                    "ref_year": 2026,
+                    "debit": 8.08,
+                },
+                {
+                    "section": "inail",
+                    "office_code": "13900",
+                    "reference": "12345678",
+                    "inail_check_code": "05",
+                    "inail_reference_number": "123456",
+                    "causale": "P",
+                    "debit": 50.0,
+                },
+                {
+                    "section": "altro_previdence",
+                    "office_code": "BO",
+                    "causale": "COLS",
+                    "reference": "123456789",
+                    "period_from": "112026",
+                    "period_to": "112026",
+                    "debit": 10.0,
+                },
+            ],
+            other_ente_code="0001",
+        )
+
+    def test_file_name(self):
+        f24 = self._f24(
+            [], description="Ritenute & IVA di novembre — è un acconto lungo"
+        )
+        self.assertEqual(f24.file_name, "Ritenute-IVA-di-novembre-e")
+        unnamed = self._f24([], description="?")
+        self.assertEqual(unnamed.file_name, unnamed.name.replace("/", "-"))
+        for bad in ("con spazio", "ab", "nome.f24", "x" * 27):
+            with self.assertRaises(ValidationError):
+                f24.file_name = bad
+        f24.file_name = "IVA_12-2026"
+
+    def test_name(self):
+        f24 = self._f24([], description="IVA dicembre")
+        self.assertTrue(f24.name.startswith("F24/2027/"))
+        self.assertEqual(f24.display_name, f"{f24.name} - IVA dicembre")
+
+    def test_record_v_all_sections(self):
+        f24 = self._all_sections()
+        self.assertAlmostEqual(f24.amount, 1141.63)
+        records = f24._get_f24_file_content().decode().split("\r\n")
+        self.assertEqual([r[:1] for r in records], ["A", "M", "V", "Z", ""])
+        self.assertTrue(all(len(r) == 1898 for r in records[:4]))
+        v = records[2]
+
+        def at(position, length):
+            return v[position - 1 : position - 1 + length]
+
+        self.assertEqual(at(90, 1), "A")
+        self.assertEqual(at(105, 4) + at(125, 8), "100100112026")
+        self.assertEqual(at(163, 4) + at(191, 30), "6099" + "0" * 15 + f"{10000:015d}")
+        # Erario totals: debit, credit, sign, saldo
+        self.assertEqual(at(453, 46), f"{45814:015d}{10000:015d}P{35814:015d}")
+        self.assertEqual(at(499, 37), "8901C10 12345ROMA        112026000000")
+        self.assertEqual(at(813, 14), "1338020011" + "2025")
+        self.assertEqual(at(1053, 11), "A859" + "0010" + "000")
+        self.assertEqual(at(1371, 22), "13900" + "12345678" + "05" + "123456" + "P")
+        self.assertEqual(at(1573, 9), "0001BO   ")
+        self.assertEqual(at(1793, 23), f"{114163:015d}18012027")
+
+    def test_section_rows_and_credit_saldo(self):
+        f24 = self._f24(
+            [{"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": 1.0}]
+            * 7
+        )
+        with self.assertRaises(UserError):
+            f24._get_f24_file_content()
+        f24 = self._f24(
+            [
+                {
+                    "codice_tributo": self.code["1001"].id,
+                    "ref_year": 2026,
+                    "debit": 10.0,
+                },
+                {
+                    "codice_tributo": self.code["6099"].id,
+                    "ref_year": 2026,
+                    "credit": 30.0,
+                },
+                {
+                    "section": "inps",
+                    "office_code": "8901",
+                    "causale": "C10",
+                    "period_from": "112026",
+                    "debit": 25.0,
+                },
+            ]
+        )
+        v = f24._print_v_record()
+        self.assertEqual(v[452:498], f"{1000:015d}{3000:015d}N{2000:015d}")
+
+    def test_lifecycle(self):
+        f24 = self._all_sections()
+        f24.action_mark_sent()
+        self.assertEqual(f24.state, "sent")
+        attachment = f24.attach_id
+        self.assertEqual(attachment.name, "Test.f24")
+        f24.action_print_f24()
+        self.assertEqual(f24.attach_id, attachment, "a sent file is frozen")
+        f24.action_reset_to_draft()
+        self.assertEqual(f24.state, "draft")
+
+        account = self.env["account.account"].create(
+            {"code": "F24TEST", "name": "Tax", "account_type": "liability_current"}
+        )
+        clearing = self.env["account.account"].create(
+            {
+                "code": "F24CLR",
+                "name": "F24 clearing",
+                "account_type": "liability_current",
+                "reconcile": True,
+            }
+        )
+        self.company.write(
+            {
+                "l10n_it_account_f24_journal_id": self.env["account.journal"]
+                .create({"name": "F24", "code": "F24T", "type": "general"})
+                .id,
+                "l10n_it_account_f24_clearing_account_id": clearing.id,
+            }
+        )
+        f24 = self._f24(
+            [
+                {
+                    "codice_tributo": self.code["1001"].id,
+                    "ref_year": 2026,
+                    "debit": 100.0,
+                    "debit_account_id": account.id,
+                }
+            ]
+        )
+        f24.action_confirm()
+        self.assertEqual(f24.state, "confirmed")
+        self.assertEqual(f24.move_id.ref, f24.display_name)
+        self.assertEqual(sum(f24.move_id.line_ids.mapped("debit")), 100.0)
+
+        intermediary = self._f24(
+            [{"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": 1.0}],
+            sent_by="intermediary",
+        )
+        intermediary.action_mark_sent()
+        self.assertFalse(intermediary.attach_id)
+        with self.assertRaises(UserError):
+            intermediary.action_print_f24()
+
+    def test_parse_pdfs(self):
+        doc = parse_f24_pdf(QUIETANZA)
+        self.assertEqual(
+            (
+                doc["kind"],
+                doc["protocol"],
+                str(doc["payment_date"]),
+                doc["amount"],
+                doc["vat"],
+            ),
+            ("quietanza", "27011812345678901", "2027-01-18", 1189.96, CF),
+        )
+        self.assertEqual(
+            [
+                (line["section"], line.get("code") or line["causale"])
+                for line in doc["lines"]
+            ],
+            [("erario", "1001"), ("inps", "C10"), ("regioni", "3802"), ("imu", "3847")],
+        )
+        self.assertEqual(doc["lines"][1]["period_from"], "122026")
+        self.assertEqual(doc["lines"][2]["rateazione"], "0012")
+
+        doc = parse_f24_pdf(DELEGA)
+        self.assertEqual(
+            (doc["kind"], doc["protocol"], str(doc["payment_date"]), doc["amount"]),
+            ("delega", None, "2027-01-18", 1028.97),
+        )
+        self.assertTrue(doc["intermediary"])
+        self.assertEqual(
+            [
+                (line.get("code") or line["causale"], line["debit"], line["credit"])
+                for line in doc["lines"]
+            ],
+            [("1001", 464.97, 0.0), ("6099", 0.0, 100.0), ("C10", 664.0, 0.0)],
+        )
+        self.assertIsNone(parse_f24_pdf(fake_pdf([(100, [(50, "Fattura")])])))
+
+    def _import(self, *pdfs):
+        attachments = self.env["ir.attachment"].create(
+            [{"name": f"doc{i}.pdf", "raw": pdf} for i, pdf in enumerate(pdfs)]
+        )
+        wizard = self.env["l10n_it.f24.import"].create(
+            {"attachment_ids": [Command.set(attachments.ids)]}
+        )
+        action = wizard.action_import()
+        action = (
+            action["params"]["next"]
+            if action["type"] == "ir.actions.client"
+            else action
+        )
+        return self.F24.search(action["domain"])
+
+    def test_import(self):
+        # A delega to pay, matched to the F24 typed by hand on date and amount
+        typed = self.F24.create({"payment_date": "2027-01-18", "amount": 1028.97})
+        self.assertEqual(self._import(DELEGA), typed)
+        self.assertEqual(len(typed.f24line_ids), 3)
+        self.assertEqual(typed.state, "draft")
+
+        # A quietanza of an F24 nobody tracked: created, sent by the intermediary
+        f24 = self._import(QUIETANZA)
+        self.assertEqual(
+            (
+                f24.state,
+                f24.sent_by,
+                f24.protocol_number,
+                f24.amount,
+                len(f24.f24line_ids),
+            ),
+            ("sent", "intermediary", "27011812345678901", 1189.96, 4),
+        )
+        self.assertEqual(f24.description, "1001 C10 3802 3847")
+        # Imported again: same F24, no second attachment
+        self.assertEqual(self._import(QUIETANZA), f24)
+        self.assertEqual(
+            self.env["ir.attachment"].search_count(
+                [("res_model", "=", f24._name), ("res_id", "=", f24.id)]
+            ),
+            1,
+        )
+        with self.assertRaises(UserError):
+            self._import(quietanza(cf="99999999999"))
