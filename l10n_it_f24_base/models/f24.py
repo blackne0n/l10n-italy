@@ -172,15 +172,26 @@ class F24(models.Model):
     imu_operation_id = fields.Char(string="IMU Operation Identifier", size=18)
     other_ente_code = fields.Char(string="Other Social Security Body Code", size=4)
 
+    @staticmethod
+    def _drop_amount_with_lines(vals):
+        """Lines make the total: a total sent with them (the form does) is ignored."""
+        if any(key.endswith("line_ids") and vals[key] for key in vals):
+            vals.pop("amount", None)
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            self._drop_amount_with_lines(vals)
             if vals.get("name", "/") == "/":
                 vals["name"] = self.env["ir.sequence"].next_by_code(
                     "l10n_it.f24",
                     sequence_date=vals.get("payment_date") or vals.get("date"),
                 )
         return super().create(vals_list)
+
+    def write(self, vals):
+        self._drop_amount_with_lines(vals)
+        return super().write(vals)
 
     @api.depends("name", "description")
     def _compute_display_name(self):

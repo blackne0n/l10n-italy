@@ -249,6 +249,33 @@ class TestF24(TransactionCase):
         f24 = self._f24([], description="IVA dicembre")
         self.assertTrue(f24.name.startswith("F24/2027/"))
         self.assertEqual(f24.display_name, f"{f24.name} - IVA dicembre")
+        # The form sends the total with the lines of a section: lines win
+        form = self.F24.create(
+            {
+                "payment_date": "2027-01-18",
+                "amount": 0.0,
+                "inps_line_ids": [
+                    Command.create(
+                        {
+                            "section": "inps",
+                            "office_code": "8901",
+                            "causale": "C10",
+                            "debit": 12.5,
+                        }
+                    )
+                ],
+            }
+        )
+        self.assertEqual(form.amount, 12.5)
+        form.write(
+            {
+                "amount": 0.0,
+                "inps_line_ids": [
+                    Command.update(form.inps_line_ids.id, {"debit": 20.0})
+                ],
+            }
+        )
+        self.assertEqual(form.amount, 20.0)
 
     def test_record_v_all_sections(self):
         f24 = self._all_sections()
