@@ -3,12 +3,68 @@
         <field name="name">l10n_it.f24.tree</field>
         <field name="model">l10n_it.f24</field>
         <field name="arch" type="xml">
-            <list>
+            <list
+                decoration-muted="state == 'paid'"
+                decoration-info="state == 'draft'"
+            >
                 <field name="name" />
-                <field name="date" />
+                <field name="description" />
                 <field name="payment_date" />
-                <field name="amount" />
+                <field name="amount" sum="Total" />
+                <field name="protocol_number" optional="show" />
+                <field name="sent_by" optional="show" />
+                <field name="date" optional="hide" />
+                <field name="activity_ids" widget="list_activity" optional="show" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-info="state == 'draft'"
+                    decoration-warning="state == 'sent'"
+                    decoration-primary="state == 'confirmed'"
+                    decoration-success="state == 'paid'"
+                />
             </list>
+        </field>
+    </record>
+
+    <record id="view_l10n_it_f24_search" model="ir.ui.view">
+        <field name="name">l10n_it.f24.search</field>
+        <field name="model">l10n_it.f24</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="description" />
+                <field name="protocol_number" />
+                <field name="f24line_ids" string="Tax Code" filter_domain="['|', ('f24line_ids.codice_tributo.code', '=', self), ('f24line_ids.causale', '=', self)]" />
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]" />
+                <filter name="sent" string="Sent" domain="[('state', '=', 'sent')]" />
+                <filter
+                    name="confirmed"
+                    string="Confirmed"
+                    domain="[('state', '=', 'confirmed')]"
+                />
+                <filter name="paid" string="Paid" domain="[('state', '=', 'paid')]" />
+                <separator />
+                <filter
+                    name="intermediary"
+                    string="Sent by Intermediary"
+                    domain="[('sent_by', '=', 'intermediary')]"
+                />
+                <separator />
+                <filter name="payment_date" string="Payment Date" date="payment_date" />
+                <group>
+                    <filter
+                        name="group_state"
+                        string="Status"
+                        context="{'group_by': 'state'}"
+                    />
+                    <filter
+                        name="group_month"
+                        string="Payment Month"
+                        context="{'group_by': 'payment_date:month'}"
+                    />
+                </group>
+            </search>
         </field>
     </record>
 
@@ -19,106 +75,265 @@
             <form>
                 <header>
                     <button
-                        name="action_confirm"
-                        string="Conferma"
+                        name="action_print_f24"
+                        string="Download F24 File"
                         type="object"
                         class="oe_highlight"
+                        invisible="sent_by != 'company' or state != 'draft'"
+                    />
+                    <button
+                        name="action_mark_sent"
+                        string="Mark as Sent"
+                        type="object"
                         invisible="state != 'draft'"
                     />
                     <button
-                        name="action_print_f24"
-                        string="Scarica F24"
+                        name="action_confirm"
+                        string="Confirm"
                         type="object"
                         class="oe_highlight"
+                        invisible="state not in ('draft', 'sent')"
+                        help="Create the accounting move, posted at the payment date."
                     />
-
-                    <field name="state" widget="statusbar" />
+                    <button
+                        name="action_print_f24"
+                        string="Download F24 File"
+                        type="object"
+                        invisible="sent_by != 'company' or state == 'draft'"
+                    />
+                    <button
+                        name="action_reset_to_draft"
+                        string="Reset to Draft"
+                        type="object"
+                        invisible="state != 'sent'"
+                    />
+                    <field
+                        name="state"
+                        widget="statusbar"
+                        statusbar_visible="draft,sent,confirmed,paid"
+                    />
                 </header>
                 <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" />
+                        </h1>
+                        <field
+                            name="description"
+                            placeholder="e.g. IVA and withholdings November"
+                            readonly="state != 'draft'"
+                        />
+                    </div>
                     <group>
-                        <field name="name" />
-                        <field name="description" />
-                        <field name="date" />
-                        <field name="payment_date" />
-                        <field name="company_id" />
-                        <field name="bank_account_id" />
-                        <field name="fornitore_birth_place" />
-                        <field name="fornitore_birth_province" />
-                        <field name="move_id" />
-                        <field name="create_move" />
-                        <field name="protocol_number" />
-                        <field name="amount" />
+                        <group>
+                            <field name="payment_date" readonly="state != 'draft'" />
+                            <field name="amount" />
+                            <field name="sent_by" readonly="state != 'draft'" />
+                            <field name="protocol_number" />
+                            <field
+                                name="file_name"
+                                invisible="sent_by != 'company'"
+                                readonly="state != 'draft'"
+                            />
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'" />
+                            <field name="bank_account_id" readonly="state != 'draft'" />
+                            <field name="company_id" groups="base.group_multi_company" />
+                            <field name="create_move" invisible="move_id" />
+                            <field name="move_id" />
+                            <field name="attach_id" invisible="not attach_id" />
+                        </group>
                     </group>
                     <notebook>
-                        <page string="F24 Lines">
-                            <group string="Erario">
-                                <field
-                                    name="f24line_ids"
-                                    domain="[('section','=','erario')]"
-                                >
-                                    <list editable="bottom" limit="6">
-                                        <field
-                                            name="codice_tributo"
-                                            options="{'no_create': True}"
-                                        />
-                                        <field name="rateazione" />
-                                        <field name="ref_year" />
-                                        <field
-                                            name="certification_number"
-                                            optional="hide"
-                                        />
-                                        <field name="debit" sum="Total" />
-                                        <field name="credit" sum="Total" />
-                                        <field
-                                            name="debit_account_id"
-                                            optional="hide"
-                                        />
-                                        <field
-                                            name="credit_account_id"
-                                            optional="hide"
-                                        />
-                                    </list>
-                                </field>
+                        <page string="Erario" name="erario">
+                            <field
+                                name="erario_line_ids"
+                                context="{'default_section': 'erario'}"
+                                readonly="state != 'draft'"
+                            >
+                                <list editable="bottom">
+                                    <field name="section" column_invisible="1" />
+                                    <field
+                                        name="codice_tributo"
+                                        domain="[('section', '=', 'erario')]"
+                                        options="{'no_create': True}"
+                                        required="1"
+                                    />
+                                    <field name="rateazione" />
+                                    <field name="ref_year" options="{'format': false}" />
+                                    <field name="certification_number" optional="hide" />
+                                    <field name="debit" sum="Total" />
+                                    <field name="credit" sum="Total" />
+                                    <field name="debit_account_id" optional="hide" />
+                                    <field name="credit_account_id" optional="hide" />
+                                </list>
+                            </field>
+                            <group>
+                                <group>
+                                    <field
+                                        name="financial_office_code"
+                                        readonly="state != 'draft'"
+                                    />
+                                    <field name="act_code" readonly="state != 'draft'" />
+                                </group>
                             </group>
                         </page>
-                        <page string="Move" invisible="not move_id">
-                            <field name="move_id">
-                                <form>
-                                    <sheet>
-                                        <group>
-                                            <field name="date" />
-                                            <field name="ref" />
-                                            <field name="journal_id" />
-                                        </group>
-                                        <notebook>
-                                            <page string="Lines">
-                                                <field name="line_ids">
-                                                    <list>
-                                                        <field
-                                                            name="currency_id"
-                                                            optional="hide"
-                                                        />
-                                                        <field name="name" />
-                                                        <field name="account_id" />
-                                                        <field
-                                                            name="debit"
-                                                            sum="Total"
-                                                        />
-                                                        <field
-                                                            name="credit"
-                                                            sum="Total"
-                                                        />
-                                                        <field
-                                                            name="amount_residual"
-                                                            optional="hide"
-                                                        />
-                                                    </list>
-                                                </field>
-                                            </page>
-                                        </notebook>
-                                    </sheet>
-                                </form>
+                        <page string="INPS" name="inps">
+                            <field
+                                name="inps_line_ids"
+                                context="{'default_section': 'inps'}"
+                                readonly="state != 'draft'"
+                            >
+                                <list editable="bottom">
+                                    <field name="section" column_invisible="1" />
+                                    <field name="office_code" string="Sede" required="1" />
+                                    <field
+                                        name="causale"
+                                        string="Causale Contributo"
+                                        required="1"
+                                    />
+                                    <field name="reference" string="Matricola INPS" />
+                                    <field name="period_from" string="From (MMAAAA)" />
+                                    <field name="period_to" string="To (MMAAAA)" />
+                                    <field name="debit" sum="Total" />
+                                    <field name="credit" sum="Total" />
+                                    <field name="debit_account_id" optional="show" />
+                                    <field name="credit_account_id" optional="hide" />
+                                </list>
                             </field>
+                        </page>
+                        <page string="Regioni" name="regioni">
+                            <field
+                                name="regioni_line_ids"
+                                context="{'default_section': 'regioni'}"
+                                readonly="state != 'draft'"
+                            >
+                                <list editable="bottom">
+                                    <field name="section" column_invisible="1" />
+                                    <field name="ente_code" string="Region" required="1" />
+                                    <field
+                                        name="codice_tributo"
+                                        domain="[('section', '=', 'regioni')]"
+                                        options="{'no_create': True}"
+                                        required="1"
+                                    />
+                                    <field name="rateazione" />
+                                    <field name="ref_year" options="{'format': false}" />
+                                    <field name="debit" sum="Total" />
+                                    <field name="credit" sum="Total" />
+                                    <field name="debit_account_id" optional="hide" />
+                                    <field name="credit_account_id" optional="hide" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="IMU and Local Taxes" name="imu">
+                            <field
+                                name="imu_line_ids"
+                                context="{'default_section': 'imu'}"
+                                readonly="state != 'draft'"
+                            >
+                                <list editable="bottom">
+                                    <field name="section" column_invisible="1" />
+                                    <field
+                                        name="ente_code"
+                                        string="Body / Municipality"
+                                        required="1"
+                                    />
+                                    <field name="imu_ravvedimento" optional="show" />
+                                    <field name="imu_property_changed" optional="hide" />
+                                    <field name="imu_acconto" optional="show" />
+                                    <field name="imu_saldo" optional="show" />
+                                    <field name="imu_property_count" optional="hide" />
+                                    <field
+                                        name="codice_tributo"
+                                        domain="[('section', '=', 'imu')]"
+                                        options="{'no_create': True}"
+                                        required="1"
+                                    />
+                                    <field name="rateazione" />
+                                    <field name="ref_year" options="{'format': false}" />
+                                    <field name="imu_deduction" optional="hide" />
+                                    <field name="debit" sum="Total" />
+                                    <field name="credit" sum="Total" />
+                                    <field name="debit_account_id" optional="hide" />
+                                    <field name="credit_account_id" optional="hide" />
+                                </list>
+                            </field>
+                            <group>
+                                <group>
+                                    <field
+                                        name="imu_operation_id"
+                                        readonly="state != 'draft'"
+                                    />
+                                </group>
+                            </group>
+                        </page>
+                        <page string="INAIL" name="inail">
+                            <field
+                                name="inail_line_ids"
+                                context="{'default_section': 'inail'}"
+                                readonly="state != 'draft'"
+                            >
+                                <list editable="bottom">
+                                    <field name="section" column_invisible="1" />
+                                    <field name="office_code" string="Sede" required="1" />
+                                    <field
+                                        name="reference"
+                                        string="Codice Ditta"
+                                        required="1"
+                                    />
+                                    <field name="inail_check_code" />
+                                    <field name="inail_reference_number" />
+                                    <field name="causale" />
+                                    <field name="debit" sum="Total" />
+                                    <field name="credit" sum="Total" />
+                                    <field name="debit_account_id" optional="show" />
+                                    <field name="credit_account_id" optional="hide" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Other Bodies" name="altro">
+                            <group>
+                                <group>
+                                    <field
+                                        name="other_ente_code"
+                                        readonly="state != 'draft'"
+                                    />
+                                </group>
+                            </group>
+                            <field
+                                name="altro_line_ids"
+                                context="{'default_section': 'altro_previdence'}"
+                                readonly="state != 'draft'"
+                            >
+                                <list editable="bottom">
+                                    <field name="section" column_invisible="1" />
+                                    <field name="office_code" string="Sede" />
+                                    <field
+                                        name="causale"
+                                        string="Causale Contributo"
+                                        required="1"
+                                    />
+                                    <field name="reference" string="Codice Posizione" />
+                                    <field name="period_from" string="From (MMAAAA)" />
+                                    <field name="period_to" string="To (MMAAAA)" />
+                                    <field name="debit" sum="Total" />
+                                    <field name="credit" sum="Total" />
+                                    <field name="debit_account_id" optional="show" />
+                                    <field name="credit_account_id" optional="hide" />
+                                </list>
+                            </field>
+                        </page>
+                        <page
+                            string="Taxpayer"
+                            name="taxpayer"
+                            groups="base.group_no_one"
+                        >
+                            <group>
+                                <field name="fornitore_birth_place" />
+                                <field name="fornitore_birth_province" />
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
@@ -127,14 +342,13 @@
         </field>
     </record>
 
-    <!-- Action -->
     <record id="action_l10n_it_f24" model="ir.actions.act_window">
         <field name="name">F24</field>
         <field name="res_model">l10n_it.f24</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,form,activity</field>
+        <field name="search_view_id" ref="view_l10n_it_f24_search" />
     </record>
 
-    <!-- Menu -->
     <menuitem
         id="menu_l10n_it_f24"
         name="F24"
@@ -150,6 +364,9 @@
             <list>
                 <field name="code" />
                 <field name="description" />
+                <field name="section" />
+                <field name="debit_account_id" optional="show" />
+                <field name="credit_account_id" optional="show" />
             </list>
         </field>
     </record>
@@ -210,9 +427,11 @@
         <field name="inherit_id" ref="base.view_company_form" />
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
-                <page string="F24">
-                    <field name="l10n_it_account_f24_journal_id" />
-                    <field name="l10n_it_account_f24_clearing_account_id" />
+                <page string="F24" name="l10n_it_f24">
+                    <group>
+                        <field name="l10n_it_account_f24_journal_id" />
+                        <field name="l10n_it_account_f24_clearing_account_id" />
+                    </group>
                 </page>
             </xpath>
         </field>

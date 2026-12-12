@@ -1,34 +1,86 @@
 import base64
+import re
+import unicodedata
 
 from dateutil.relativedelta import relativedelta
 from stdnum.it import codicefiscale
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_is_zero
+
+SECTIONS = [
+    ("erario", "Erario"),
+    ("inps", "INPS"),
+    ("regioni", "Regioni"),
+    ("imu", "IMU e altri tributi locali"),
+    ("inail", "INAIL"),
+    ("altro_previdence", "Altri enti previdenziali e assicurativi"),
+]
+# Rows of each section in record V of the ordinary model ("tipo modello" A)
+SECTION_ROWS = {
+    "erario": 6,
+    "inps": 4,
+    "regioni": 4,
+    "imu": 4,
+    "inail": 3,
+    "altro_previdence": 2,
+}
+# Desktop Telematico accepts file names of 3 to 26 characters
+FILE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,26}$")
+
+
+def _cents(amount, width=15):
+    return f"{int(round((amount or 0) * 100)):0{width}d}"
+
+
+def _an(value, width):
+    return str(value or "").ljust(width)[:width]
+
+
+def _nu(value, width):
+    return str(value or "").zfill(width)[:width]
+
+
+def _flag(value):
+    return "1" if value else "0"
 
 
 class F24(models.Model):
     _name = "l10n_it.f24"
     _description = "F24"
-    _order = "payment_date desc"
-    _inherit = ["mail.thread"]
+    _order = "payment_date desc, id desc"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _rec_names_search = ["name", "description", "protocol_number"]
 
     name = fields.Char(
-        string="Name",
-        compute="_compute_name",
-        store=True,
+        string="Reference", required=True, readonly=True, copy=False, default="/"
     )
-    description = fields.Char(string="Description")
-    protocol_number = fields.Char(string="Protocol Number")
+    description = fields.Char(tracking=True)
+    file_name = fields.Char(
+        compute="_compute_file_name",
+        store=True,
+        readonly=False,
+        help="Name of the .f24 file, as Desktop Telematico will show it: "
+        "3 to 26 letters, digits, '-' or '_'.",
+    )
+    sent_by = fields.Selection(
+        [("company", "Us"), ("intermediary", "Intermediary")],
+        default="company",
+        required=True,
+        tracking=True,
+        help="Us: the file is generated here and sent with Desktop Telematico "
+        "or F24 web. Intermediary: the commercialista or payroll consultant "
+        "sends it; it is tracked here (lines, receipts, accounting) "
+        "but no file is generated.",
+    )
+    protocol_number = fields.Char(tracking=True, copy=False)
     date = fields.Date(
-        string="Date",
         required=True,
         default=fields.Date.context_today,
     )
     company_id = fields.Many2one(
         "res.company",
-        string="Company",
         required=True,
         default=lambda self: self.env.company,
     )
@@ -36,10 +88,11 @@ class F24(models.Model):
         string="Total Amount",
         compute="_compute_amount",
         store=True,
+        tracking=True,
     )
     payment_date = fields.Date(
-        string="Payment Date",
         required=True,
+        tracking=True,
         default=lambda self: (
             (
                 lambda today: today + relativedelta(day=16, months=1)
@@ -50,7 +103,7 @@ class F24(models.Model):
     )
     bank_account_id = fields.Many2one(
         "res.partner.bank",
-        string="Bank Account",
+        tracking=True,
         default=lambda self: self.env["res.partner.bank"].search(
             [
                 ("partner_id", "=", self.env.company.partner_id.id),
@@ -60,120 +113,157 @@ class F24(models.Model):
         ),
     )
 
-    attach_id = fields.Many2one("ir.attachment", string="F24 Attachment", readonly=True)
+    attach_id = fields.Many2one(
+        "ir.attachment", string="F24 File", readonly=True, copy=False
+    )
 
     create_move = fields.Boolean(string="Create Accounting Move", default=True)
-    move_id = fields.Many2one("account.move", string="Related Move")
+    move_id = fields.Many2one(
+        "account.move", string="Related Move", tracking=True, copy=False
+    )
 
     residual = fields.Float(
         string="Residual Amount", compute="_compute_residual", store=True
     )
-    reconciled = fields.Boolean(
-        string="Reconciled", compute="_compute_residual", store=True
-    )
+    reconciled = fields.Boolean(compute="_compute_residual", store=True)
 
     state = fields.Selection(
         [
             ("draft", "Draft"),
+            ("sent", "Sent"),
             ("confirmed", "Confirmed"),
             ("paid", "Paid"),
         ],
         string="Status",
         default="draft",
         required=True,
+        tracking=True,
+        copy=False,
     )
 
     # Necessary if the fornitore is a person, otherwise ignored
-    fornitore_birth_place = fields.Char(string="Fornitore Birth Place", length=25)
-    fornitore_birth_province = fields.Char(string="Fornitore Birth Province", length=2)
+    fornitore_birth_place = fields.Char()
+    fornitore_birth_province = fields.Char()
 
     f24line_ids = fields.One2many("l10n_it.f24.line", "f24_id", string="F24 Lines")
+    erario_line_ids = fields.One2many(
+        "l10n_it.f24.line", "f24_id", domain=[("section", "=", "erario")]
+    )
+    inps_line_ids = fields.One2many(
+        "l10n_it.f24.line", "f24_id", domain=[("section", "=", "inps")]
+    )
+    regioni_line_ids = fields.One2many(
+        "l10n_it.f24.line", "f24_id", domain=[("section", "=", "regioni")]
+    )
+    imu_line_ids = fields.One2many(
+        "l10n_it.f24.line", "f24_id", domain=[("section", "=", "imu")]
+    )
+    inail_line_ids = fields.One2many(
+        "l10n_it.f24.line", "f24_id", domain=[("section", "=", "inail")]
+    )
+    altro_line_ids = fields.One2many(
+        "l10n_it.f24.line", "f24_id", domain=[("section", "=", "altro_previdence")]
+    )
 
-    financial_office_code = fields.Char(string="Financial Office Code", length=3)
-    act_code = fields.Char(string="ACT Code", length=11)
-
-    section_totals_erario_debit = fields.Float(
-        string="Erario Section Totals", compute="_compute_section_totals"
-    )
-    section_totals_erario_credit = fields.Float(
-        string="Erario Section Totals", compute="_compute_section_totals"
-    )
-    section_totals_erario_indicator = fields.Char(
-        string="Erario Section Totals", compute="_compute_section_totals"
-    )
-    section_totals_erario_amount = fields.Float(
-        string="Erario Section Totals", compute="_compute_section_totals"
+    financial_office_code = fields.Char(size=3)
+    act_code = fields.Char(string="ACT Code", size=11)
+    imu_operation_id = fields.Char(string="IMU Operation Identifier", size=18)
+    other_ente_code = fields.Char(
+        string="Other Social Security Body Code", size=4
     )
 
-    ## Computes
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("name", "/") == "/":
+                vals["name"] = self.env["ir.sequence"].next_by_code(
+                    "l10n_it.f24",
+                    sequence_date=vals.get("payment_date") or vals.get("date"),
+                )
+        return super().create(vals_list)
+
+    @api.depends("name", "description")
+    def _compute_display_name(self):
+        for record in self:
+            record.display_name = " - ".join(
+                filter(None, (record.name, record.description))
+            )
+
+    @staticmethod
+    def _slug_file_name(text):
+        """ASCII letters and digits joined by '-', at most 26 characters."""
+        text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore")
+        slug = re.sub(r"[^A-Za-z0-9]+", "-", text.decode()).strip("-")
+        return slug[:26].strip("-")
+
+    @api.depends("name", "description")
+    def _compute_file_name(self):
+        for record in self:
+            slug = self._slug_file_name(record.description)
+            record.file_name = slug if len(slug) >= 3 else self._slug_file_name(record.name)
+
+    @api.constrains("file_name")
+    def _check_file_name(self):
+        for record in self:
+            if record.file_name and not FILE_NAME_RE.match(record.file_name):
+                raise ValidationError(
+                    _(
+                        "The F24 file name must have 3 to 26 characters among "
+                        "letters, digits, '-' and '_' (Desktop Telematico)."
+                    )
+                )
+
     @api.depends("f24line_ids.amount")
     def _compute_amount(self):
         for record in self:
-            record.amount = sum(line.amount for line in record.f24line_ids)
+            record.amount = sum(record.f24line_ids.mapped("amount"))
 
     @api.depends(
-        "f24line_ids.debit",
-        "f24line_ids.credit",
-        "f24line_ids.amount",
-        "f24line_ids.section",
+        "state", "move_id.line_ids.amount_residual", "move_id.line_ids.currency_id"
     )
-    def _compute_section_totals(self):
-        """Calculate the total amount for each section."""
+    def _compute_residual(self):
         for record in self:
-            section_totals = {
-                "erario": [
-                    0.0,
-                    0.0,
-                    " ",
-                    0.0,
-                ],  # [debit, credit, debit-credit (amount)]
-                "inps": [0.0, 0.0, " ", 0.0],
-                "regioni": [0.0, 0.0, " ", 0.0],
-                "imu": [0.0, 0.0, " ", 0.0],
-                "inail": [0.0, 0.0, " ", 0.0],
-                "altro_previdence": [0.0, 0.0, " ", 0.0],
-            }
-            for line in record.f24line_ids:
-                section_totals[line.section][0] += line.debit or 0.0
-                section_totals[line.section][1] += line.credit or 0.0
-                section_totals[line.section][3] += line.amount
-            for section in section_totals:
-                debit = section_totals[section][0]
-                credit = section_totals[section][1]
-                # If both d and c are 0.0, " ", if credit is more than debit, "N", if debit is more or equal than credit "P"
-                if debit == 0.0 and credit == 0.0:
-                    section_totals[section][2] = " "
-                elif credit > debit:
-                    section_totals[section][2] = "N"
-                else:
-                    section_totals[section][2] = "P"
-            record.section_totals_erario_debit = section_totals["erario"][0]
-            record.section_totals_erario_credit = section_totals["erario"][1]
-            record.section_totals_erario_indicator = section_totals["erario"][2]
-            record.section_totals_erario_amount = section_totals["erario"][3]
-
-    @api.depends("date")
-    def _compute_name(self):
-        for record in self:
-            record.name = (
-                f"F24 - {record.date.strftime('%Y-%m-%d')}" if record.date else "F24"
+            precision = record.company_id.currency_id.decimal_places
+            if not record.move_id:
+                continue
+            clearing = record.company_id.l10n_it_account_f24_clearing_account_id
+            residual = sum(
+                record.move_id.line_ids.filtered(
+                    lambda ml, clearing=clearing: ml.account_id == clearing
+                ).mapped("amount_residual")
             )
-
-    def _checks(self):
-        self.ensure_one()
-        if self.amount < 0:
-            raise ValidationError(_("The total amount of the F24 cannot be negative."))
+            record.residual = abs(residual)
+            if float_is_zero(record.residual, precision_digits=precision):
+                record.reconciled = True
+                record.state = "paid"
+            else:
+                record.reconciled = False
+                record.state = "confirmed"
 
     ## Actions
+    def action_mark_sent(self):
+        """The F24 was sent (by us or by the intermediary): freeze its file."""
+        for record in self.filtered(lambda r: r.state == "draft"):
+            if record.sent_by == "company" and not record.attach_id:
+                record._store_f24_file()
+            record.state = "sent"
+
+    def action_reset_to_draft(self):
+        self.filtered(lambda r: r.state == "sent").state = "draft"
+
     def action_confirm(self):
-        """Confirm the F24, changing its status to confirmed."""
+        """Create the accounting move of the F24."""
         for record in self:
             if not record.f24line_ids:
                 raise ValidationError(_("You cannot confirm an F24 without lines."))
-            record._compute_section_totals()
-            record._checks()
-            record.action_create_move()
-            record.action_print_f24()
+            if record.amount < 0:
+                raise ValidationError(
+                    _("The total amount of the F24 cannot be negative.")
+                )
+            if record.sent_by == "company" and not record.attach_id:
+                record._store_f24_file()
+            if record.create_move:
+                record.action_create_move()
             record.state = "confirmed"
 
     def action_create_move(self):
@@ -182,29 +272,31 @@ class F24(models.Model):
             if not record.company_id.l10n_it_account_f24_journal_id:
                 raise ValidationError(
                     _(
-                        "The company must have an F24 journal to create the accounting move."
+                        "The company must have an F24 journal to create the "
+                        "accounting move."
                     )
                 )
             if not record.company_id.l10n_it_account_f24_clearing_account_id:
                 raise ValidationError(
                     _(
-                        "The company must have an F24 clearing account to create the accounting move."
+                        "The company must have an F24 clearing account to create "
+                        "the accounting move."
                     )
                 )
             if record.move_id:
                 raise ValidationError(
                     _("An accounting move has already been created for this F24.")
                 )
-            move_obj = self.env["account.move"]
-            move_vals = {
-                "date": record.payment_date,
-                "ref": record.name,
-                "move_type": "entry",
-                "company_id": record.company_id.id,
-                "journal_id": record.company_id.l10n_it_account_f24_journal_id.id,
-                "auto_post": "at_date",
-            }
-            move = move_obj.create(move_vals)
+            move = self.env["account.move"].create(
+                {
+                    "date": record.payment_date,
+                    "ref": record.display_name,
+                    "move_type": "entry",
+                    "company_id": record.company_id.id,
+                    "journal_id": record.company_id.l10n_it_account_f24_journal_id.id,
+                    "auto_post": "at_date",
+                }
+            )
             move.line_ids = record._prepare_f24_move_lines()
             record.move_id = move.id
 
@@ -226,12 +318,13 @@ class F24(models.Model):
             ) and float_is_zero(credito, precision_rounding=currency.rounding):
                 continue
 
+            code = line.codice_tributo.code or line.causale or ""
             label = (
-                f"{line.rateazione}/{line.ref_year} - {line.codice_tributo.code}"
+                f"{line.rateazione}/{line.ref_year} - {code}"
                 if line.rateazione and line.ref_year
-                else f"{line.ref_year} - {line.codice_tributo.code}"
+                else f"{line.ref_year} - {code}"
                 if line.ref_year
-                else line.codice_tributo.code
+                else code
             )
 
             # Debito (owed): debit the liability account (reduces payable)
@@ -258,7 +351,7 @@ class F24(models.Model):
                 )
                 tot_debito += debito
 
-            # Credito (compensation): credit the tax credit asset account (reduces asset)
+            # Credito (compensation): credit the tax credit asset account
             if credito > 0:
                 credit_account = (
                     line.credit_account_id or line.codice_tributo.credit_account_id
@@ -301,66 +394,84 @@ class F24(models.Model):
 
         return lines_to_create
 
-    @api.depends(
-        "state", "move_id.line_ids.amount_residual", "move_id.line_ids.currency_id"
-    )
-    def _compute_residual(self):
-        for line in self:
-            precision = line.company_id.currency_id.decimal_places
-            if not line.move_id:
-                continue
-
-            residual = 0.0
-            for move_line in line.move_id.line_ids:
-                clearing_account_id = (
-                    line.company_id.l10n_it_account_f24_clearing_account_id.id
-                )
-                if move_line.account_id.id == clearing_account_id:
-                    residual += move_line.amount_residual
-            line.residual = abs(residual)
-            if float_is_zero(line.residual, precision_digits=precision):
-                line.reconciled = True
-                line.state = "paid"
-            else:
-                line.reconciled = False
-                line.state = "confirmed"
-
     def action_print_f24(self):
-        """Print the F24 report."""
+        """Download the F24 file: regenerated while in draft, frozen after."""
         self.ensure_one()
-        self._compute_section_totals()
-        newline = "\r\n"
-        record = self._print_a_record()
-        record += newline
-        record += self._print_m_record()
-        record += newline
-        record += self._print_v_record()
-        record += newline
-        record += self._print_z_record()
-        record += newline
-        # IMPORTANT: F24 files are plain text; use ASCII (strict) to catch bad chars early
-        record_bytes = record.encode("ascii", "strict")
+        if self.sent_by != "company":
+            raise UserError(_("This F24 is sent by the intermediary: no file."))
+        if self.state == "draft" or not self.attach_id:
+            self._store_f24_file()
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{self.attach_id.id}?download=true",
+            "target": "self",
+        }
 
+    def _store_f24_file(self):
+        self.ensure_one()
+        content = self._get_f24_file_content()
         if self.attach_id:
-            self.env["ir.attachment"].browse(self.attach_id.id).unlink()
-
-        attachment = self.env["ir.attachment"].create(
+            self.attach_id.unlink()
+        self.attach_id = self.env["ir.attachment"].create(
             {
-                "name": f"{self.name}.f24",
+                "name": f"{self.file_name}.f24",
                 "type": "binary",
-                "datas": base64.b64encode(record_bytes),
+                "datas": base64.b64encode(content),
                 "res_model": self._name,
                 "res_id": self.id,
                 "mimetype": "text/plain",
             }
         )
-        self.attach_id = attachment.id
 
-        return {
-            "type": "ir.actions.act_url",
-            "url": f"/web/content/{attachment.id}?download=true",
-            "target": "self",
-        }
+    def _get_f24_file_content(self):
+        """The F24 telematico file (records A, M, V, Z), ASCII with CR LF."""
+        self.ensure_one()
+        self._check_f24_file()
+        records = [
+            self._print_a_record(),
+            self._print_m_record(),
+            self._print_v_record(),
+            self._print_z_record(),
+        ]
+        for record in records:
+            if len(record) != 1898:
+                raise UserError(
+                    _("Internal error: record %(type)s is %(len)s characters long.")
+                    % {"type": record[0], "len": len(record)}
+                )
+        return "".join(r + "\r\n" for r in records).encode("ascii", "strict")
+
+    def _check_f24_file(self):
+        self.ensure_one()
+        sections = dict(SECTIONS)
+        if not self.f24line_ids:
+            raise UserError(_("The F24 has no lines."))
+        if self.amount < 0:
+            raise UserError(_("The total amount of the F24 cannot be negative."))
+        for section, rows in SECTION_ROWS.items():
+            lines = self.f24line_ids.filtered(lambda line, s=section: line.section == s)
+            if len(lines) > rows:
+                raise UserError(
+                    _(
+                        "Section %(section)s has %(count)s lines but the F24 form "
+                        "holds %(rows)s: split it into two F24s."
+                    )
+                    % {"section": sections[section], "count": len(lines), "rows": rows}
+                )
+            if section in ("erario", "regioni", "imu") and lines.filtered(
+                lambda line: not line.codice_tributo
+            ):
+                raise UserError(
+                    _("Every line of section %s needs a tax code.") % sections[section]
+                )
+            if section in ("inps", "altro_previdence") and lines.filtered(
+                lambda line: not line.causale
+            ):
+                raise UserError(
+                    _("Every line of section %s needs a causale.") % sections[section]
+                )
+        if self.altro_line_ids and not self.other_ente_code:
+            raise UserError(_("Set the code of the other social security body."))
 
     ## Print records
     def _print_a_record(self):
@@ -379,7 +490,7 @@ class F24(models.Model):
         record += str(codicefiscale.compact(company.l10n_it_codice_fiscale)).ljust(16)[
             :16
         ]
-        # If fornitore type is a company, skip person data and print company name, otherwise print person data
+        # Company: skip person data and print the company name; person: the reverse
         if company.is_company:
             # Skip person data (117 chars)
             record += " " * 45
@@ -527,21 +638,98 @@ class F24(models.Model):
         return record
 
     def _print_v_record(self):
+        """Record V of the ordinary model (tipo modello A), all sections."""
         self.ensure_one()
-        record = self._print_v_record_header("A")
-        # Only doing erario, so filter a maximum of 6 lines for erario
-        record += self._print_v_record_erario(
-            lines=self.f24line_ids.filtered(lambda l: l.section == "erario")
+        # Record type, fiscal code, progressive, user and filler spaces (1-89)
+        record = "V"
+        record += _an(
+            codicefiscale.compact(self.company_id.partner_id.l10n_it_codice_fiscale),
+            16,
         )
-        record += self._print_v_record_inps()
-        record += self._print_v_record_regions()
-        record += self._print_v_record_imu()
-        record += self._print_v_record_inail()
-        record += self._print_v_record_altro_previdence()
+        record += "00000001" + " " * 3 + " " * 25 + " " * 20 + " " * 16
+        # Model type (90)
+        record += "A"
+        lines = {
+            section: self.f24line_ids.filtered(lambda line, s=section: line.section == s)
+            for section in SECTION_ROWS
+        }
+        # Erario (91): office, act, 6 rows of 58
+        record += _an(self.financial_office_code, 3)
+        record += _nu(self.act_code, 11) if self.act_code else "0" * 11
+        record += self._print_v_rows(
+            lines["erario"],
+            6,
+            lambda line: _an(line.codice_tributo.code, 4)
+            + _an(line.certification_number, 16)
+            + _nu(line.rateazione, 4)
+            + _nu(line.ref_year, 4),
+            " " * 24 + "0" * 4,
+        )
+        # INPS (499): 4 rows of 67
+        record += self._print_v_rows(
+            lines["inps"],
+            4,
+            lambda line: _nu(line.office_code, 4)
+            + _an(line.causale, 4)
+            + _an(line.reference, 17)
+            + _nu(line.period_from, 6)
+            + _nu(line.period_to, 6),
+            "0" * 4 + " " * 21 + "0" * 12,
+        )
+        # Regioni (813): 4 rows of 44
+        record += self._print_v_rows(
+            lines["regioni"],
+            4,
+            lambda line: _nu(line.ente_code, 2)
+            + _an(line.codice_tributo.code, 4)
+            + _nu(line.rateazione, 4)
+            + _nu(line.ref_year, 4),
+            "0" * 2 + " " * 8 + "0" * 4,
+        )
+        # IMU and other local taxes (1035): operation id, 4 rows of 68
+        record += _an(self.imu_operation_id, 18)
+        record += self._print_v_rows(
+            lines["imu"],
+            4,
+            lambda line: _an(line.ente_code, 4)
+            + _flag(line.imu_ravvedimento)
+            + _flag(line.imu_property_changed)
+            + _flag(line.imu_acconto)
+            + _flag(line.imu_saldo)
+            + _nu(line.imu_property_count or "", 3)
+            + _cents(line.imu_deduction)
+            + _an(line.codice_tributo.code, 4)
+            + _nu(line.rateazione, 4)
+            + _nu(line.ref_year, 4),
+            " " * 4 + "0" * 22 + " " * 8 + "0" * 4,
+        )
+        # INAIL (1371): 3 rows of 52
+        record += self._print_v_rows(
+            lines["inail"],
+            3,
+            lambda line: _nu(line.office_code, 5)
+            + _nu(line.reference, 8)
+            + _nu(line.inail_check_code, 2)
+            + _nu(line.inail_reference_number, 6)
+            + _an(line.causale, 1),
+            "0" * 21 + " ",
+        )
+        # Other social security bodies (1573): body code, 2 rows of 60
+        record += _nu(self.other_ente_code, 4)
+        record += self._print_v_rows(
+            lines["altro_previdence"],
+            2,
+            lambda line: _an(line.office_code, 5)
+            + _an(line.causale, 4)
+            + _nu(line.reference, 9)
+            + _nu(line.period_from, 6)
+            + _nu(line.period_to, 6),
+            " " * 9 + "0" * 21,
+        )
         # Filler (1743)
         record += " " * 50
         # Saldo Finale F24 (1793)
-        record += f"{int(round((self.amount if self.amount >= 0 else 0) * 100)):015d}"
+        record += _cents(max(self.amount, 0))
         # versamento date (1808)
         record += self.payment_date.strftime("%d%m%Y")
         # Filler (1816)
@@ -550,6 +738,18 @@ class F24(models.Model):
         record += "A"
 
         return record
+
+    @staticmethod
+    def _print_v_rows(lines, rows, print_keys, empty_keys):
+        """Rows of a section (keys, then debit and credit), then its totals."""
+        record = ""
+        for line in lines:
+            record += print_keys(line) + _cents(line.debit) + _cents(line.credit)
+        record += (empty_keys + "0" * 30) * (rows - len(lines))
+        debit = sum(lines.mapped("debit"))
+        credit = sum(lines.mapped("credit"))
+        sign = " " if not (debit or credit) else "N" if credit > debit else "P"
+        return record + _cents(debit) + _cents(credit) + sign + _cents(abs(debit - credit))
 
     def _print_z_record(self):
         self.ensure_one()
@@ -568,147 +768,6 @@ class F24(models.Model):
 
         return record
 
-    def _print_v_record_header(self, type, progressive=1):
-        # Record type (1)
-        record = "V"
-        # Fiscal code (2)
-        record += str(
-            codicefiscale.compact(self.company_id.partner_id.l10n_it_codice_fiscale)
-        ).ljust(16)[:16]
-        # Progressive (18)
-        record += str(progressive).zfill(8)
-        # User space (26)
-        record += " " * 3
-        # Filler (29)
-        record += " " * 25
-        # User space, for F24 identification (54)
-        record += " " * 20
-        # Filler (74)
-        record += " " * 16
-        # Model Type (A for IMU) (90)
-        record += str(type).ljust(1)[:1]
-        return record
-
-    def _print_v_record_erario(self, lines=None):
-        record = ""
-        if lines:
-            # Financial office code (91)
-            record += (
-                str(self.financial_office_code).ljust(3)
-                if self.financial_office_code
-                else " " * 3
-            )
-            # Act code (94)
-            record += str(self.act_code).zfill(11) if self.act_code else "0" * 11
-            max_lines = 6
-            line_record = ""
-            for line in lines[:max_lines]:
-                # Codice tributo (105)
-                line_record += str(line.codice_tributo.code).ljust(4)[:4]
-                # Codice certificazione (109)
-                line_record += (
-                    str(line.certification_number).ljust(16)[:16]
-                    if line.certification_number
-                    else " " * 16
-                )
-                # Rateazione/Regione/Provincia (125)
-                line_record += str(line.rateazione or "").zfill(4)
-                # Reference year (129)
-                line_record += str(line.ref_year or "").zfill(4)
-                # Debt amount (133)
-                line_record += f"{int(round((line.debit or 0) * 100)):015d}"
-                # Credit amount (148)
-                line_record += f"{int(round((line.credit or 0) * 100)):015d}"
-            missing = max_lines - min(len(lines), max_lines)
-            line_record += ((" " * 24) + ("0" * 34)) * missing
-            record += line_record
-            # Section totals
-            # Debt total (453)
-            record += (
-                f"{int(round((self.section_totals_erario_debit or 0) * 100)):015d}"
-            )
-            # Credit total
-            record += (
-                f"{int(round((self.section_totals_erario_credit or 0) * 100)):015d}"
-            )
-            # Debit/Credit indicator (P, N or space)
-            record += self.section_totals_erario_indicator
-            # Total amount
-            record += (
-                f"{int(round((self.section_totals_erario_amount or 0) * 100)):015d}"
-            )
-            return record
-
-    def _print_v_record_inps(self):
-        ## INPS section
-        # Not doing it currently
-        record = ""
-        for i in range(4):
-            record += "0" * 4
-            record += " " * 21
-            record += "0" * 42
-        record += "0" * 30
-        record += " "
-        record += "0" * 15
-
-        return record
-
-    def _print_v_record_regions(self):
-        ## Regions section
-        # Not doing it currently
-        record = ""
-        for i in range(4):
-            record += "0" * 2
-            record += " " * 8
-            record += "0" * 34
-        record += "0" * 30
-        record += " "
-        record += "0" * 15
-
-        return record
-
-    def _print_v_record_imu(self):
-        ## IMU section
-        # Not doing it currently
-        record = " " * 18
-        for i in range(4):
-            record += " " * 4
-            record += "0" * 22
-            record += " " * 8
-            record += "0" * 34
-        record += "0" * 30
-        record += " "
-        record += "0" * 15
-
-        return record
-
-    def _print_v_record_inail(self):
-        ## INAIL section
-        # Not doing it currently
-        record = ""
-        for i in range(3):
-            record += "0" * 21
-            record += " "
-            record += "0" * 30
-        record += "0" * 30
-        record += " "
-        record += "0" * 15
-
-        return record
-
-    def _print_v_record_altro_previdence(self):
-        ## Altro Previdence section
-        # Not doing it currently
-        record = "0" * 4
-        for i in range(2):
-            record += " " * 9
-            record += "0" * 51
-        record += "0" * 30
-        record += " "
-        record += "0" * 15
-
-        return record
-
 
 class F24Line(models.Model):
     _name = "l10n_it.f24.line"
@@ -718,120 +777,96 @@ class F24Line(models.Model):
         "l10n_it.f24", string="F24", required=True, ondelete="cascade"
     )
     section = fields.Selection(
-        [
-            ("erario", "Erario"),
-            ("inps", "INPS"),
-            ("regioni", "Regioni"),
-            ("imu", "IMU e altri tributi locali"),
-            ("inail", "INAIL"),
-            ("altro_previdence", "Altri enti previdenziali e assistenziali"),
-        ],
-        string="Section",
+        SECTIONS,
         compute="_compute_section",
         store=True,
+        readonly=False,
+        precompute=True,
+        required=True,
     )
 
     codice_tributo = fields.Many2one(
-        string="Codice Tributo", required=True, comodel_name="l10n_it.f24.tributecode"
+        string="Codice Tributo", comodel_name="l10n_it.f24.tributecode"
     )
-    certification_number = fields.Char(string="Certification Number", length=16)
-    rateazione = fields.Char(string="Rateazione/Regione/Provincia", length=4)
-    ref_year = fields.Integer(string="Reference Year", length=4)
+    certification_number = fields.Char(size=16)
+    rateazione = fields.Char(string="Rateazione/Regione/Provincia", size=4)
+    ref_year = fields.Integer(string="Reference Year")
+    causale = fields.Char(
+        size=4, help="INPS or other body: causale contributo. INAIL: causale."
+    )
+    office_code = fields.Char(
+        string="Sede", size=5, help="INPS (4), INAIL (5) or other body (5) office."
+    )
+    ente_code = fields.Char(
+        string="Region / Body",
+        size=4,
+        help="Regioni: region code (2). IMU: municipality (cadastral code) "
+        "or body code (4).",
+    )
+    reference = fields.Char(
+        string="Matricola / Posizione",
+        size=17,
+        help="INPS: matricola. INAIL: codice ditta. Other body: codice posizione.",
+    )
+    inail_check_code = fields.Char(string="INAIL c.c.", size=2)
+    inail_reference_number = fields.Char(string="INAIL Reference Number", size=6)
+    period_from = fields.Char(size=6, help="MMAAAA")
+    period_to = fields.Char(size=6, help="MMAAAA")
+    imu_ravvedimento = fields.Boolean(string="Ravv.")
+    imu_property_changed = fields.Boolean(string="Immob. variati")
+    imu_acconto = fields.Boolean(string="Acc.")
+    imu_saldo = fields.Boolean(string="Saldo")
+    imu_property_count = fields.Integer(string="Number of Properties")
+    imu_deduction = fields.Float(string="Detrazione")
     debit = fields.Float(string="Debit Amount")
     credit = fields.Float(string="Credit Amount")
 
     debit_account_id = fields.Many2one("account.account", string="Debit Account")
     credit_account_id = fields.Many2one("account.account", string="Credit Account")
 
-    amount = fields.Float(string="Amount", compute="_compute_amount", store=True)
+    amount = fields.Float(compute="_compute_amount", store=True)
 
-    ## Computes
     @api.depends("debit", "credit")
     def _compute_amount(self):
+        for record in self:
+            record.amount = (record.debit or 0.0) - (record.credit or 0.0)
+
+    @api.depends("codice_tributo")
+    def _compute_section(self):
+        for record in self:
+            if record.codice_tributo:
+                record.section = record.codice_tributo.section
+            elif not record.section:
+                record.section = "erario"
+
+    @api.constrains("debit", "credit")
+    def _check_debit_credit(self):
         for record in self:
             if record.debit and record.credit:
                 raise ValidationError(
                     _("A line cannot have both debit and credit amounts.")
                 )
-            elif record.debit:
-                record.amount = record.debit
-            elif record.credit:
-                record.amount = -record.credit
-
-    @api.depends("codice_tributo")
-    def _compute_section(self):
-        for record in self:
-            record.section = record.codice_tributo.section
-
-    @api.depends("codice_tributo")
-    def _compute_ratezione(self):
-        for record in self:
-            if record.codice_tributo.rateazione in ("FFFF", "0000"):
-                record.rateazione = "0000"
-
-    ## Checks
-    @api.depends("codice_tributo")
-    def _check_der(self):
-        for record in self:
-            if record.codice_tributo.usage_mode == "d" and not record.debit:
-                raise ValidationError(
-                    _("This codice tributo can only be used with debit amounts.")
-                )
-            if record.codice_tributo.usage_mode == "e" and not record.credit:
-                raise ValidationError(
-                    _("This codice tributo can only be used with credit amounts.")
-                )
-
-    @api.constrains("codice_tributo", "debit", "credit")
-    def _check_der_constrains(self):
-        self._check_der()
-
-    @api.depends("rateazione", "codice_tributo")
-    def _check_rateazione(self):
-        for record in self:
-            if (
-                record.codice_tributo.rateazione not in ("FFFF", "0000")
-                and not record.rateazione
-            ):
-                raise ValidationError(
-                    _("Rateazione is required for this codice tributo.")
-                )
-            if (
-                record.rateazione
-                and len(record.rateazione) != 4
-                and record.codice_tributo.rateazione not in ("FFFF", "0000")
-            ):
-                raise ValidationError(_("Rateazione must be 4 characters long."))
 
 
 class F24TributeCode(models.Model):
     _name = "l10n_it.f24.tributecode"
     _description = "F24 Tribute Code"
     _rec_name = "code"
+    _rec_names_search = ["code", "description"]
 
-    code = fields.Char(string="Code", required=True, length=4)
-    description = fields.Char(string="Description", required=True)
-    active = fields.Boolean(string="Active", default=True)
+    code = fields.Char(required=True)
+    description = fields.Char(required=True)
+    active = fields.Boolean(default=True)
     usage_mode = fields.Selection(
         selection=[
-            ("d", "Debit only"),
-            ("e", "Credit only"),
-            ("r", "Any"),
+            ("d", "D"),
+            ("e", "E (debit or credit)"),
+            ("r", "R"),
         ],
+        help="Modalità di utilizzo, as in the Agenzia delle Entrate table.",
         required=True,
     )
-    section = fields.Selection(
-        selection=[
-            ("erario", "Erario"),
-            ("inps", "INPS"),
-            ("regioni", "Regioni"),
-            ("imu", "IMU e altri tributi locali"),
-            ("inail", "INAIL"),
-            ("altro_previdence", "Altri enti previdenziali e assistenziali"),
-        ],
-        string="Section",
-        required=True,
-    )
+    section = fields.Selection(selection=SECTIONS, required=True)
     rateazione = fields.Selection(
         string="Rateazione/Regione/Provincia",
         selection=[
@@ -867,6 +902,6 @@ class F24TributeCode(models.Model):
     )
 
     @api.depends("code", "description")
-    def _compute_name(self):
+    def _compute_display_name(self):
         for record in self:
-            record.name = f"{record.code} - {record.description}"
+            record.display_name = f"{record.code} {record.description or ''}"[:60]

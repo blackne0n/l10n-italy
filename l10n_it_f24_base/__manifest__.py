@@ -3,25 +3,21 @@
 
 {
     "name": "Italy - F24 - Base",
-    "version": "18.0.0.0.0",
-    "category": "Accounting/Localizations/EDI",
+    "version": "18.0.1.0.0",
+    "category": "Accounting/Localizations",
     "development_status": "Alpha",
-    "summary": "F24 base feature",
+    "summary": "F24 tracker: telematic file, PDF import, receipts, accounting",
     "author": "Alberto Giardino, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/l10n-italy",
     "license": "AGPL-3",
-    "external_dependencies": {
-        "python": [
-            "codicefiscale",
-            "openupgradelib",
-        ],
-    },
     "depends": [
         "account",
         "l10n_it_edi",
         "partner_firstname",
     ],
     "data": [
+        "security/ir.model.access.csv",
+        "data/ir_sequence.xml",
         "data/f24_tribute_codes.xml",
         "views/f24.xml",
     ],
