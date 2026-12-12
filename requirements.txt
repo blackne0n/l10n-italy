@@ -2,4 +2,5 @@
 codicefiscale
 num2words>=0.5.12
 openupgradelib
+pdfminer
 unidecode

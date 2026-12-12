@@ -6,17 +6,14 @@ import io
 import re
 from datetime import datetime
 
+from pdfminer.converter import PDFPageAggregator
+from pdfminer.layout import LTChar
+from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
+from pdfminer.pdfpage import PDFPage
+
 from odoo import Command, _, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
-
-try:
-    from pdfminer.converter import PDFPageAggregator
-    from pdfminer.layout import LTChar
-    from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
-    from pdfminer.pdfpage import PDFPage
-except ImportError:  # pragma: no cover
-    PDFPage = None
 
 # Section labels of the quietanza
 QUIETANZA_SECTIONS = {
@@ -40,8 +37,6 @@ def pdf_rows(data, max_pages=None):
 
     Characters closer than 4 points join into one token, so the boxes of
     the F24 form keep their digits apart ("1 3" for region 13)."""
-    if PDFPage is None:  # pragma: no cover
-        raise UserError(_("Install the Python library pdfminer.six to import PDFs."))
     manager = PDFResourceManager()
     device = PDFPageAggregator(manager)
     interpreter = PDFPageInterpreter(manager, device)
@@ -355,9 +350,13 @@ class F24Import(models.TransientModel):
                 f24.f24line_ids = [
                     Command.create(line) for line in self._prepare_lines(doc["lines"])
                 ]
+            if doc.get("intermediary"):
+                f24.sent_by = "intermediary"
             if doc.get("protocol") and doc["kind"] != "annullamento":
+                # Sent: no file is generated, it may have been sent elsewhere
                 f24.protocol_number = f24.protocol_number or doc["protocol"]
-                f24.action_mark_sent()
+                if f24.state == "draft":
+                    f24.state = "sent"
         self._post_document(f24, attachment, doc)
         return f24
 
@@ -372,7 +371,12 @@ class F24Import(models.TransientModel):
                 return f24
         if doc.get("file_name"):
             f24 = F24.search(
-                domain + [("file_name", "=ilike", doc["file_name"])], limit=1
+                domain
+                + [
+                    ("file_name", "=ilike", doc["file_name"]),
+                    ("protocol_number", "=", False),
+                ],
+                limit=1,
             )
             if f24:
                 return f24
@@ -395,7 +399,11 @@ class F24Import(models.TransientModel):
             raise UserError(
                 _("it cancels payment %s, which is not tracked here.") % doc["protocol"]
             )
-        if not doc.get("payment_date"):
+        payment_date = doc.get("payment_date")
+        if not payment_date and doc.get("protocol"):
+            # The protocol starts with the sending date (YYMMDD)
+            payment_date = _date("20" + doc["protocol"][:6], "%Y%m%d")
+        if not payment_date:
             raise UserError(
                 _(
                     "no payment date and no matching F24: import it with its "
@@ -415,11 +423,11 @@ class F24Import(models.TransientModel):
             for line in (doc["lines"] if lines else [])
         )
         # Sent outside Odoo when it has a protocol: tracked, no file generated
-        return self.env["l10n_it.f24"].create(
+        f24 = self.env["l10n_it.f24"].create(
             {
                 "description": " ".join(filter(None, keys))
                 or attachment.name.rsplit(".", 1)[0],
-                "payment_date": doc["payment_date"],
+                "payment_date": payment_date,
                 "amount": doc["amount"],
                 "protocol_number": doc.get("protocol"),
                 "state": "sent" if doc.get("protocol") else "draft",
@@ -430,6 +438,17 @@ class F24Import(models.TransientModel):
                 "f24line_ids": [Command.create(line) for line in lines],
             }
         )
+        if not doc.get("payment_date"):
+            f24.activity_schedule(
+                "mail.mail_activity_data_todo",
+                summary=_("Check the payment date"),
+                note=_(
+                    "The document has no payment date: it was set to the day "
+                    "protocol %s was sent."
+                )
+                % doc["protocol"],
+            )
+        return f24
 
     def _prepare_lines(self, lines):
         """Lines for create, or none if a tax code is unknown."""

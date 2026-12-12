@@ -15,6 +15,7 @@
         "l10n_it_edi",
         "partner_firstname",
     ],
+    "external_dependencies": {"python": ["pdfminer"]},
     "data": [
         "security/ir.model.access.csv",
         "data/ir_sequence.xml",

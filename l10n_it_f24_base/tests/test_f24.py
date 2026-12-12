@@ -93,42 +93,45 @@ def quietanza(cf=CF):
 
 QUIETANZA = quietanza()
 
-DELEGA = fake_pdf(
-    [
-        (
-            40,
-            [
-                (24, "Azienda"),
-                (106, "Scadenza"),
-                (154, "18/01/2027"),
-                (371, "Mod.invio"),
-                (425, "Entratel"),
-                (474, "intermediario"),
-            ],
-        ),
-        (60, [(244, "DELEGAIRREVOCABILEA:")]),
-        (80, [(24, "CONTRIBUENTE")]),
-        (90, spaced(115, CF)),
-        (120, [(24, "SEZIONEERARIO")]),
-        (130, [(174, "1001"), (232, "0012"), (282, "2026"), (368, "46497")]),
-        (140, [(174, "6099"), (232, "0101"), (282, "2026"), (440, "10000")]),
-        (150, [(368, "36497"), (489, "+")]),
-        (170, [(24, "SEZIONEINPS")]),
-        (
-            180,
-            [
-                (20, "8901"),
-                (55, "C10"),
-                (92, "12345ROMA"),
-                (222, "12"),
-                (238, "2026"),
-                (367, "664"),
-                (389, "00"),
-            ],
-        ),
-        (300, [(24, "FIRMA"), (330, "SALDOFINALE")]),
-        (310, [(463, "EURO"), (530, "1.02897")]),
-    ]
+DELEGA_ROWS = [
+    (
+        40,
+        [
+            (24, "Azienda"),
+            (106, "Scadenza"),
+            (154, "18/01/2027"),
+            (371, "Mod.invio"),
+            (425, "Entratel"),
+            (474, "intermediario"),
+        ],
+    ),
+    (60, [(244, "DELEGAIRREVOCABILEA:")]),
+    (80, [(24, "CONTRIBUENTE")]),
+    (90, spaced(115, CF)),
+    (120, [(24, "SEZIONEERARIO")]),
+    (130, [(174, "1001"), (232, "0012"), (282, "2026"), (368, "46497")]),
+    (140, [(174, "6099"), (232, "0101"), (282, "2026"), (440, "10000")]),
+    (150, [(368, "36497"), (489, "+")]),
+    (170, [(24, "SEZIONEINPS")]),
+    (
+        180,
+        [
+            (20, "8901"),
+            (55, "C10"),
+            (92, "12345ROMA"),
+            (222, "12"),
+            (238, "2026"),
+            (367, "664"),
+            (389, "00"),
+        ],
+    ),
+    (300, [(24, "FIRMA"), (330, "SALDOFINALE")]),
+    (310, [(463, "EURO"), (530, "1.02897")]),
+]
+DELEGA = fake_pdf(DELEGA_ROWS)
+# Printed by the Agenzia after sending: protocol, no payment date
+PRINTED = fake_pdf(
+    [(20, [(20, "Protocollo27011912345678902-000001")])] + DELEGA_ROWS[1:]
 )
 
 
@@ -413,6 +416,15 @@ class TestF24(TransactionCase):
         self.assertEqual(self._import(DELEGA), typed)
         self.assertEqual(len(typed.f24line_ids), 3)
         self.assertEqual(typed.state, "draft")
+        self.assertEqual(typed.sent_by, "intermediary")
+
+        printed = self._import(PRINTED)
+        self.assertEqual(
+            (printed.state, str(printed.payment_date), printed.protocol_number),
+            ("sent", "2027-01-19", "27011912345678902"),
+        )
+        self.assertFalse(printed.attach_id, "sent elsewhere: no file generated")
+        self.assertEqual(printed.activity_ids.summary, "Check the payment date")
 
         # A quietanza of an F24 nobody tracked: created, sent by the intermediary
         f24 = self._import(QUIETANZA)
