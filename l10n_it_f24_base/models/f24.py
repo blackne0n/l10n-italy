@@ -325,7 +325,10 @@ class F24(models.Model):
             record.state = "sent"
 
     def action_reset_to_draft(self):
-        self.filtered(lambda r: r.state == "sent").state = "draft"
+        # Paid without accounting entry: paid by a quietanza, maybe the wrong one
+        self.filtered(
+            lambda r: r.state == "sent" or (r.state == "paid" and not r.move_id)
+        ).state = "draft"
 
     def action_confirm(self):
         """Create the accounting move of the F24."""

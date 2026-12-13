@@ -118,7 +118,7 @@
                         name="action_reset_to_draft"
                         string="Reset to Draft"
                         type="object"
-                        invisible="state != 'sent'"
+                        invisible="state != 'sent' and (state != 'paid' or move_id)"
                     />
                     <field
                         name="state"
@@ -306,10 +306,11 @@
                                         options="{'no_create': True}"
                                         required="not ente_code"
                                     />
+                                    <!-- Diritto camerale takes a province, not a comune -->
                                     <field
                                         name="ente_code"
                                         string="Codice Ente (manuale)"
-                                        optional="hide"
+                                        optional="show"
                                     />
                                     <field name="imu_ravvedimento" optional="show" />
                                     <field

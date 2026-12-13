@@ -5,7 +5,7 @@ from reportlab.pdfgen import canvas
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import Form, TransactionCase, tagged
 
 from ..wizards.f24_import import parse_f24_pdf
 
@@ -154,7 +154,7 @@ class TestF24(TransactionCase):
         Code = cls.env["l10n_it.f24.tributecode"]
         cls.code = {
             code: Code.search([("code", "=", code)], limit=1)
-            for code in ("1001", "6099", "3802", "3847")
+            for code in ("1001", "6099", "3802", "3847", "3850")
         }
         cls.F24 = cls.env["l10n_it.f24"]
 
@@ -525,6 +525,40 @@ class TestF24(TransactionCase):
         )
         self.assertEqual(self._import(QUIETANZA), no_move)
         self.assertEqual(no_move.state, "paid")
+        # A quietanza matched to the wrong F24 can be undone
+        no_move.action_reset_to_draft()
+        self.assertEqual(no_move.state, "draft")
+
+    def test_code_pickers_form(self):
+        Code = self.env["l10n_it.f24.code"]
+        form = Form(self.F24)
+        form.description = "Form"
+        form.payment_date = "2027-01-18"
+        form.bank_account_id = self.bank
+        with form.inps_line_ids.new() as line:
+            line.inps_office_id = Code._find("inps_office", "8901")
+            line.inps_causale_id = Code._find("inps_causale", "C10")
+            line.debit = 10.0
+        with form.regioni_line_ids.new() as line:
+            line.region_code = "21"
+            line.codice_tributo = self.code["3802"]
+            line.debit = 1.0
+        # Diritto camerale: a province, typed in the manual column
+        with form.imu_line_ids.new() as line:
+            line.ente_code = "BI"
+            line.codice_tributo = self.code["3850"]
+            line.debit = 5.0
+        f24 = form.save()
+        self.assertEqual(
+            (f24.inps_line_ids.office_code, f24.inps_line_ids.causale), ("8901", "C10")
+        )
+        self.assertEqual(f24.regioni_line_ids.ente_code, "21")
+        self.assertEqual(f24.imu_line_ids.ente_code, "BI")
+        self.assertFalse(f24.imu_line_ids.municipality_id)
+        with Form(f24) as form:
+            with form.inps_line_ids.edit(0) as line:
+                line.inps_office_id = Code._find("inps_office", "100")
+        self.assertEqual(f24.inps_line_ids.office_code, "0100")
 
     def test_download_attachments(self):
         # Each import posts its PDF as doc0.pdf

@@ -85,7 +85,8 @@ Usage
 3. Confirm to create the accounting entry, posted at the payment date.
    The F24 becomes paid when the bank statement reconciles it. Without
    "Create Accounting Move", it becomes paid when its quietanza is
-   imported.
+   imported ("Reset to Draft" undoes a quietanza matched to the wrong
+   F24).
 
 **F24 from documents**
 
