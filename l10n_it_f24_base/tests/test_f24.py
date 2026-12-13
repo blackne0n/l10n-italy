@@ -296,6 +296,19 @@ class TestF24(TransactionCase):
         self.assertEqual(at(499, 37), "8901C10 12345ROMA        112026000000")
         self.assertEqual(at(813, 14), "1338020011" + "2025")
         self.assertEqual(f24.regioni_line_ids.region_code, "13")
+        # The form sends the region picked, not ente_code
+        veneto = self._f24(
+            [
+                {
+                    "section": "regioni",
+                    "region_code": "21",
+                    "codice_tributo": self.code["3802"].id,
+                    "debit": 1.0,
+                }
+            ]
+        )
+        self.assertEqual(veneto.regioni_line_ids.ente_code, "21")
+        self.assertEqual(veneto._print_v_record()[812:816], "2138")
         self.assertEqual(at(1053, 11), "A859" + "0010" + "000")
         self.assertEqual(at(1371, 22), "13900" + "12345678" + "05" + "123456" + "P")
         self.assertEqual(at(1573, 9), "0001BO   ")
