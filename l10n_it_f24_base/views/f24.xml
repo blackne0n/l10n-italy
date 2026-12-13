@@ -300,17 +300,15 @@
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
                                     <field
-                                        name="municipality_id"
+                                        name="imu_ente_id"
                                         string="Codice Ente/Codice Comune"
-                                        context="{'f24_municipality': True}"
                                         options="{'no_create': True}"
                                         required="not ente_code"
                                     />
-                                    <!-- Diritto camerale takes a province, not a comune -->
                                     <field
                                         name="ente_code"
                                         string="Codice Ente (manuale)"
-                                        optional="show"
+                                        optional="hide"
                                     />
                                     <field name="imu_ravvedimento" optional="show" />
                                     <field
@@ -460,11 +458,51 @@
         sequence="90"
     />
 
+    <record id="l10n_it_f24_tributecode_update_form" model="ir.ui.view">
+        <field name="name">l10n.it.f24.tributecode.update.form</field>
+        <field name="model">l10n_it.f24.tributecode.update</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>
+                    Adds the new tax codes of the table of the Agenzia delle Entrate
+                    and updates descriptions and formats of the others: accounts are kept.
+                </p>
+                <group>
+                    <field name="file" />
+                </group>
+                <footer>
+                    <button
+                        name="action_update"
+                        string="Update"
+                        type="object"
+                        class="btn-primary"
+                    />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_l10n_it_f24_tributecode_update" model="ir.actions.act_window">
+        <field name="name">Update F24 Tax Codes</field>
+        <field name="res_model">l10n_it.f24.tributecode.update</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
     <record id="l10n_it_f24_base_tribute_code_tree" model="ir.ui.view">
         <field name="name">l10n.it.f24.tributecode.tree</field>
         <field name="model">l10n_it.f24.tributecode</field>
         <field name="arch" type="xml">
             <list>
+                <header>
+                    <button
+                        name="%(action_l10n_it_f24_tributecode_update)d"
+                        string="Update from Agenzia Entrate"
+                        type="action"
+                        display="always"
+                    />
+                </header>
                 <field name="code" />
                 <field name="description" />
                 <field name="section" />

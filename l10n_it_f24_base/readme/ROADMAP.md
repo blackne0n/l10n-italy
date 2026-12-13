@@ -9,7 +9,8 @@
 - Import of the lines of "Altri enti previdenziali" from PDFs.
 - Causali INAIL and of the other social security bodies have no table:
   they are typed. The table of the sedi INAIL is the Agenzia's of
-  16/11/2022; the causali INPS change several times a year and are
-  updated by hand.
+  16/11/2022, the T6 of the provinces for diritti camerali of 20/11/2017;
+  the causali INPS change several times a year and, as comuni, are
+  updated by hand. Only the tax codes have an updater.
 - Sending from Odoo: preparing a file for sending needs the user's
   Entratel PIN inside Desktop Telematico, so files are sent by hand.

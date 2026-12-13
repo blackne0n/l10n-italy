@@ -64,7 +64,10 @@ Configuration
   account (reconcilable) used by the accounting entry of each F24.
 - Flag the bank account that pays F24s ("F24 Payment").
 - In Accounting > Configuration > F24 Tribute Codes, set the default
-  debit and credit accounts of the codes you use.
+  debit and credit accounts of the codes you use. "Update from Agenzia
+  Entrate" there adds the codes of the latest table of the Agenzia
+  (downloaded from its site, or an xlsx uploaded) and updates
+  descriptions and formats, keeping the accounts.
 
 Usage
 =====
@@ -74,10 +77,11 @@ Usage
 1. Accounting > Journal Entries > F24: create an F24 with a description
    (it becomes the file name: letters, digits, ``-`` and ``_``, at most
    26 characters, as Desktop Telematico requires) and its lines, one tab
-   per section. Sedi INPS and INAIL, causali INPS, regioni, comuni and
-   other social security bodies are picked from the tables of the
-   Agenzia delle Entrate (Accounting > Configuration > F24 Codes, where
-   new codes are added); a code missing there can be typed in the hidden
+   per section. Sedi INPS and INAIL, causali INPS, regioni, comuni
+   (table T4), provinces for diritti camerali (table T6) and other
+   social security bodies are picked from the tables of the Agenzia
+   delle Entrate (Accounting > Configuration > F24 Codes, where new
+   codes are added); a code missing there can be typed in the hidden
    "(manuale)" column.
 2. Download the .f24 file, check and send it with Desktop Telematico (or
    F24 web), then press "Mark as Sent" and type the protocol: the file
@@ -119,8 +123,9 @@ Known issues / Roadmap
 - Import of the lines of "Altri enti previdenziali" from PDFs.
 - Causali INAIL and of the other social security bodies have no table:
   they are typed. The table of the sedi INAIL is the Agenzia's of
-  16/11/2022; the causali INPS change several times a year and are
-  updated by hand.
+  16/11/2022, the T6 of the provinces for diritti camerali of
+  20/11/2017; the causali INPS change several times a year and, as
+  comuni, are updated by hand. Only the tax codes have an updater.
 - Sending from Odoo: preparing a file for sending needs the user's
   Entratel PIN inside Desktop Telematico, so files are sent by hand.
 

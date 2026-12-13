@@ -934,12 +934,13 @@ class F24Line(models.Model):
         inverse="_inverse_inail_office_id",
         domain=[("kind", "=", "inail_office")],
     )
-    municipality_id = fields.Many2one(
-        "res.city.it.code",
-        string="Comune",
+    # Comune, or province for diritti camerali
+    imu_ente_id = fields.Many2one(
+        "l10n_it.f24.code",
+        string="Codice Ente IMU",
         compute="_compute_code_ids",
-        inverse="_inverse_municipality_id",
-        domain=[("notes", "=", False)],
+        inverse="_inverse_imu_ente_id",
+        domain=[("kind", "in", ("municipality", "province"))],
     )
     inail_check_code = fields.Char(string="INAIL c.c.", size=2)
     inail_reference_number = fields.Char(string="INAIL Reference Number", size=6)
@@ -975,27 +976,18 @@ class F24Line(models.Model):
         for record in self:
             record.ente_code = record.region_code
 
-    @api.depends("section", "office_code", "causale", "ente_code")
+    # Not on section: it follows the tax code, and picking the tax code after
+    # the comune would empty the comune. Each tab shows only its pickers.
+    @api.depends("office_code", "causale", "ente_code")
     def _compute_code_ids(self):
         Code = self.env["l10n_it.f24.code"]
-        City = self.env["res.city.it.code"]
         for record in self:
-            inps, inail = record.section == "inps", record.section == "inail"
-            record.inps_office_id = inps and Code._find(
-                "inps_office", record.office_code
-            )
-            record.inps_causale_id = inps and Code._find("inps_causale", record.causale)
-            record.inail_office_id = inail and Code._find(
-                "inail_office", record.office_code
-            )
-            record.municipality_id = (
-                record.section == "imu"
-                and record.ente_code
-                and City.search(
-                    [("national_code", "=", record.ente_code), ("notes", "=", False)],
-                    limit=1,
-                )
-            )
+            record.inps_office_id = Code._find("inps_office", record.office_code)
+            record.inps_causale_id = Code._find("inps_causale", record.causale)
+            record.inail_office_id = Code._find("inail_office", record.office_code)
+            record.imu_ente_id = Code._find(
+                "municipality", record.ente_code
+            ) or Code._find("province", record.ente_code)
 
     # A new line from the form sends the empty pickers too: they leave the
     # code typed by hand alone
@@ -1011,9 +1003,9 @@ class F24Line(models.Model):
         for record in self.filtered("inail_office_id"):
             record.office_code = record.inail_office_id.code
 
-    def _inverse_municipality_id(self):
-        for record in self.filtered("municipality_id"):
-            record.ente_code = record.municipality_id.national_code
+    def _inverse_imu_ente_id(self):
+        for record in self.filtered("imu_ente_id"):
+            record.ente_code = record.imu_ente_id.code
 
     @api.depends("codice_tributo")
     def _compute_section(self):
@@ -1106,8 +1098,9 @@ class IrAttachment(models.Model):
 
 class F24Code(models.Model):
     """Codes of the F24 form other than tax codes (INPS and INAIL offices,
-    INPS causali, other social security bodies), from the tables of the
-    Agenzia delle Entrate. New codes are added from the F24 Codes menu."""
+    INPS causali, other social security bodies, comuni of table T4,
+    provinces of table T6), from the tables of the Agenzia delle Entrate.
+    New codes are added from the F24 Codes menu."""
 
     _name = "l10n_it.f24.code"
     _description = "F24 Form Code"
@@ -1121,6 +1114,8 @@ class F24Code(models.Model):
             ("inps_causale", "INPS Causale"),
             ("inail_office", "INAIL Office"),
             ("other_ente", "Other Social Security Body"),
+            ("municipality", "Municipality"),
+            ("province", "Province (Diritti Camerali)"),
         ],
         required=True,
     )
@@ -1143,20 +1138,3 @@ class F24Code(models.Model):
             return self.browse()
         codes = {code, code.zfill(CODE_WIDTHS.get(kind, 0)), code.lstrip("0")}
         return self.search([("kind", "=", kind), ("code", "in", list(codes))], limit=1)
-
-
-class ResCityItCode(models.Model):
-    _inherit = "res.city.it.code"
-    _rec_names_search = ["name", "national_code"]
-
-    @api.depends_context("f24_municipality")
-    def _compute_display_name(self):
-        """In the F24, a municipality shows its province and cadastral code:
-        many names exist in more than one province."""
-        res = super()._compute_display_name()
-        if self.env.context.get("f24_municipality"):
-            for city in self:
-                city.display_name = (
-                    f"{city.name} ({city.province}) {city.national_code}"
-                )
-        return res

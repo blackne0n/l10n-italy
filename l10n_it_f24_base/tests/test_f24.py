@@ -1,6 +1,9 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
+import base64
 import io
+from unittest.mock import Mock, patch
 
+import openpyxl
 from reportlab.pdfgen import canvas
 
 from odoo import Command
@@ -10,6 +13,20 @@ from odoo.tests import Form, TransactionCase, tagged
 from ..wizards.f24_import import parse_f24_pdf
 
 CF = "12345670546"  # synthetic partita IVA, the example of l10n_it_edi
+
+
+def ade_table(rows):
+    """An xlsx shaped as the table of tax codes of the Agenzia delle Entrate."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.append(("TRIBUTO", "MODALITA' DI UTILIZZO (1)", "TIPO TRIBUTO"))
+    sheet.append((None, None, None, "RATEAZIONE/ REGIONE/ PROV. (2)"))
+    for row in rows:
+        sheet.append(row)
+    sheet.append((None, "(1)", "L'indicazione del termine D..."))
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
 
 
 def fake_pdf(rows):
@@ -320,10 +337,7 @@ class TestF24(TransactionCase):
         self.assertEqual(lines.inps_office_id.display_name, "8901 Biella")
         self.assertEqual(lines.inps_causale_id.code, "C10")
         self.assertEqual(lines.inail_office_id.code, "13900")
-        self.assertEqual(
-            lines.municipality_id.with_context(f24_municipality=True).display_name,
-            "BIELLA (BI) A859",
-        )
+        self.assertEqual(lines.imu_ente_id.display_name, "A859 BIELLA (BI)")
         self.assertEqual(f24.other_ente_id.code, "0001")
         # The form sends the codes picked; leading zeros are optional
         Code = self.env["l10n_it.f24.code"]
@@ -543,22 +557,68 @@ class TestF24(TransactionCase):
             line.region_code = "21"
             line.codice_tributo = self.code["3802"]
             line.debit = 1.0
-        # Diritto camerale: a province, typed in the manual column
+        # Diritto camerale: a province of table T6
         with form.imu_line_ids.new() as line:
-            line.ente_code = "BI"
+            line.imu_ente_id = Code._find("province", "BI")
             line.codice_tributo = self.code["3850"]
             line.debit = 5.0
+        # A comune typed in the manual column
+        with form.imu_line_ids.new() as line:
+            line.ente_code = "A859"
+            line.codice_tributo = self.code["3847"]
+            line.debit = 2.0
         f24 = form.save()
         self.assertEqual(
             (f24.inps_line_ids.office_code, f24.inps_line_ids.causale), ("8901", "C10")
         )
         self.assertEqual(f24.regioni_line_ids.ente_code, "21")
-        self.assertEqual(f24.imu_line_ids.ente_code, "BI")
-        self.assertFalse(f24.imu_line_ids.municipality_id)
+        self.assertEqual(f24.imu_line_ids.mapped("ente_code"), ["BI", "A859"])
+        self.assertEqual(
+            f24.imu_line_ids.imu_ente_id.mapped("display_name"),
+            ["BI BIELLA", "A859 BIELLA (BI)"],
+        )
         with Form(f24) as form:
             with form.inps_line_ids.edit(0) as line:
                 line.inps_office_id = Code._find("inps_office", "100")
         self.assertEqual(f24.inps_line_ids.office_code, "0100")
+
+    def test_update_tribute_codes(self):
+        account = self.env["account.account"].search([], limit=1)
+        self.code["1001"].debit_account_id = account
+        table = ade_table(
+            [
+                (1001, "D", "Erario", "00MM", "AAAA", None, None, 0, "RENAMED"),
+                ("ZZ01", "E", "Erario", "0000", "AAAA", "SI", None, 0, "NEW"),
+                ("ZZ02", "D", "Enti locali-Camere di commercio (*)", "0000", None)
+                + (None, None, None, "NEW LOCAL"),
+                ("ZZ03", "D", "Erario", "XX99", "AAAA", None, None, 0, "UNKNOWN"),
+            ]
+        )
+        Update = self.env["l10n_it.f24.tributecode.update"]
+        result = Update.create({"file": base64.b64encode(table)}).action_update()
+        self.assertIn("2 codes added, 1 updated", result["params"]["message"])
+        self.assertIn("ZZ03", result["params"]["message"])
+        self.assertEqual(
+            (self.code["1001"].description, self.code["1001"].debit_account_id),
+            ("RENAMED", account),
+        )
+        new = self.env.ref("l10n_it_f24_base.ZZ01")
+        self.assertEqual(
+            (new.usage_mode, new.section, new.office_code), ("e", "erario", True)
+        )
+        self.assertEqual(self.env.ref("l10n_it_f24_base.ZZ02").section, "imu")
+        # Without a file: the xlsx linked by the page of the Agenzia
+        link = "/portale/documents/1/TABELLA_EREL01_01_2027_codice_tributo.xlsx/x?t=1"
+        page = Mock(text=f'<a href="{link}">xlsx</a>')
+        with patch(
+            "odoo.addons.l10n_it_f24_base.wizards.f24_tributecode_update.requests.get",
+            side_effect=[page, Mock(content=table)],
+        ) as get:
+            result = Update.create({}).action_update()
+        self.assertEqual(
+            get.call_args_list[1].args[0], "https://www.agenziaentrate.gov.it" + link
+        )
+        self.assertIn("0 codes added, 0 updated", result["params"]["message"])
 
     def test_download_attachments(self):
         # Each import posts its PDF as doc0.pdf

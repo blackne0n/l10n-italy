@@ -14,7 +14,6 @@
         "account",
         "attachment_zipped_download",
         "l10n_it_edi",
-        "l10n_it_edi_extension",
         "partner_firstname",
     ],
     "external_dependencies": {"python": ["pdfminer"]},
