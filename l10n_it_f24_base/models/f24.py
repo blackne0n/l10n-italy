@@ -9,6 +9,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_is_zero
 
+from ..wizards.f24_import import parse_f24_pdf
+
 SECTIONS = [
     ("erario", "Erario"),
     ("inps", "INPS"),
@@ -50,7 +52,7 @@ class F24(models.Model):
     _name = "l10n_it.f24"
     _description = "F24"
     _order = "payment_date desc, id desc"
-    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin", "ir.attachment.action_download"]
     _rec_names_search = ["name", "description", "protocol_number"]
 
     name = fields.Char(
@@ -441,6 +443,23 @@ class F24(models.Model):
                 "res_id": self.id,
                 "mimetype": "text/plain",
             }
+        )
+
+    def _get_downloadable_attachments(self):
+        """Attachments of one kind (context f24_attachment_kind): "file" for
+        the F24 files, or the kind the importer reads in a PDF (quietanza,
+        delega, ricevuta, annullamento). All attachments without it."""
+        kind = self.env.context.get("f24_attachment_kind")
+        if kind == "file":
+            return self.attach_id
+        attachments = super()._get_downloadable_attachments()
+        if not kind:
+            return attachments
+        # ponytail: reads every PDF at each download; store the kind at import
+        # if this gets slow
+        return attachments.filtered(
+            lambda a: a.mimetype == "application/pdf"
+            and (parse_f24_pdf(a.raw) or {}).get("kind") == kind
         )
 
     def _get_f24_file_content(self):
@@ -927,3 +946,16 @@ class F24TributeCode(models.Model):
     def _compute_display_name(self):
         for record in self:
             record.display_name = f"{record.code} {record.description or ''}"[:60]
+
+
+class IrAttachment(models.Model):
+    _inherit = "ir.attachment"
+
+    def _compute_zip_file_name(self):
+        """In a zip of F24 attachments, the payment date and the F24 go first:
+        files sort by date and same-named files do not overwrite each other."""
+        name = super()._compute_zip_file_name()
+        if self.res_model != "l10n_it.f24":
+            return name
+        f24 = self.env["l10n_it.f24"].browse(self.res_id)
+        return f"{f24.payment_date} {f24.name.replace('/', '-')} {name}"

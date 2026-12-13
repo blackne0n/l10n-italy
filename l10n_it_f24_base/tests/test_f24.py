@@ -476,3 +476,27 @@ class TestF24(TransactionCase):
         )
         with self.assertRaises(UserError):
             self._import(quietanza(cf="99999999999"))
+
+    def test_download_attachments(self):
+        # Each import posts its PDF as doc0.pdf
+        paid, to_pay = self._import(QUIETANZA), self._import(DELEGA)
+        own = self._f24([{"codice_tributo": self.code["1001"].id, "debit": 1.0}])
+        own.action_print_f24()
+        f24s = paid | to_pay | own
+        for kind, expected in (
+            ("quietanza", paid.message_ids.attachment_ids),
+            ("delega", to_pay.message_ids.attachment_ids),
+            ("file", own.attach_id),
+        ):
+            found = f24s.with_context(
+                f24_attachment_kind=kind
+            )._get_downloadable_attachments()
+            self.assertEqual(found, expected, kind)
+            self.assertEqual(len(found), 1, kind)
+        everything = f24s._get_downloadable_attachments()
+        self.assertEqual(len(everything), 3)
+        names = [a._compute_zip_file_name() for a in everything]
+        self.assertEqual(len(set(names)), 3, names)
+        self.assertIn(f"2027-01-18 {paid.name.replace('/', '-')} doc0.pdf", names)
+        action = f24s.action_download_attachments()
+        self.assertTrue(action["url"].startswith("/web/attachment/download_zip"))

@@ -12,6 +12,7 @@
     "license": "AGPL-3",
     "depends": [
         "account",
+        "attachment_zipped_download",
         "l10n_it_edi",
         "partner_firstname",
     ],

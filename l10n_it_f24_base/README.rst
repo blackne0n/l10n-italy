@@ -91,6 +91,13 @@ created (sent by the intermediary for quietanze and for deleghe of an
 intermediary). Lines are created only when they add up to the saldo of
 the document. An annullamento adds a note and an activity.
 
+**Downloading documents**
+
+Select F24s in the list (e.g. filtered by payment date) and use Actions
+> Download Quietanze, Deleghe, Ricevute di Invio, F24 Files or All
+Attachments: one zip, each file named after the payment date and the
+F24.
+
 Known issues / Roadmap
 ======================
 
