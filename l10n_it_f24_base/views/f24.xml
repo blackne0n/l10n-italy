@@ -632,9 +632,7 @@
         <field name="binding_model_id" ref="model_l10n_it_f24" />
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
-        <field
-            name="code"
-        >action = records.with_context(f24_attachment_kind="quietanza").action_download_attachments()</field>
+        <field name="code">action = records.action_download_pdfs("quietanza")</field>
     </record>
 
     <record id="action_l10n_it_f24_download_deleghe" model="ir.actions.server">
@@ -643,9 +641,7 @@
         <field name="binding_model_id" ref="model_l10n_it_f24" />
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
-        <field
-            name="code"
-        >action = records.with_context(f24_attachment_kind="delega").action_download_attachments()</field>
+        <field name="code">action = records.action_download_pdfs("delega")</field>
     </record>
 
     <record id="action_l10n_it_f24_download_ricevute" model="ir.actions.server">
@@ -654,28 +650,15 @@
         <field name="binding_model_id" ref="model_l10n_it_f24" />
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
-        <field
-            name="code"
-        >action = records.with_context(f24_attachment_kind="ricevuta").action_download_attachments()</field>
-    </record>
-
-    <record id="action_l10n_it_f24_download_files" model="ir.actions.server">
-        <field name="name">Download F24 Files</field>
-        <field name="model_id" ref="model_l10n_it_f24" />
-        <field name="binding_model_id" ref="model_l10n_it_f24" />
-        <field name="binding_view_types">list</field>
-        <field name="state">code</field>
-        <field
-            name="code"
-        >action = records.with_context(f24_attachment_kind="file").action_download_attachments()</field>
+        <field name="code">action = records.action_download_pdfs("ricevuta")</field>
     </record>
 
     <record id="action_l10n_it_f24_download_all" model="ir.actions.server">
-        <field name="name">Download All Attachments</field>
+        <field name="name">Download All PDFs</field>
         <field name="model_id" ref="model_l10n_it_f24" />
         <field name="binding_model_id" ref="model_l10n_it_f24" />
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
-        <field name="code">action = records.action_download_attachments()</field>
+        <field name="code">action = records.action_download_pdfs()</field>
     </record>
 </odoo>

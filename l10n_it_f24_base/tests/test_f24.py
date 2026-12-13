@@ -9,6 +9,7 @@ from reportlab.pdfgen import canvas
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, TransactionCase, tagged
+from odoo.tools.pdf import PdfFileReader
 
 from ..wizards.f24_import import parse_f24_pdf
 
@@ -630,26 +631,39 @@ class TestF24(TransactionCase):
         )
         self.assertIn("0 codes added, 0 updated", result["params"]["message"])
 
-    def test_download_attachments(self):
-        # Each import posts its PDF as doc0.pdf
+    def test_person_names(self):
+        """A sole trader: surname and first name in records A and M."""
+        partner = self.company.partner_id
+        if "lastname" in partner._fields:  # partner_firstname installed
+            partner.write({"firstname": "Mario", "lastname": "Rossi"})
+        else:
+            partner.name = "Mario Rossi"
+        partner.write(
+            {"is_company": False, "l10n_it_codice_fiscale": "RSSMRA80A01H501U"}
+        )
+        f24 = self._f24([{"codice_tributo": self.code["1001"].id, "debit": 1.0}])
+        with self.assertRaises(UserError):
+            f24._check_f24_file()  # a person needs the birth place
+        f24.write({"fornitore_birth_place": "ROMA", "fornitore_birth_province": "RM"})
+        f24._check_f24_file()
+        names = "Rossi".ljust(24) + "Mario".ljust(20)
+        self.assertEqual(f24._print_a_record()[38:82], names)
+        self.assertEqual(f24._print_m_record()[437:481], names)
+
+    def test_download_pdfs(self):
         paid, to_pay = self._import(QUIETANZA), self._import(DELEGA)
         own = self._f24([{"codice_tributo": self.code["1001"].id, "debit": 1.0}])
-        own.action_print_f24()
+        own.action_print_f24()  # the .f24 file is not a PDF
         f24s = paid | to_pay | own
-        for kind, expected in (
-            ("quietanza", paid.message_ids.attachment_ids),
-            ("delega", to_pay.message_ids.attachment_ids),
-            ("file", own.attach_id),
-        ):
-            found = f24s.with_context(
-                f24_attachment_kind=kind
-            )._get_downloadable_attachments()
-            self.assertEqual(found, expected, kind)
-            self.assertEqual(len(found), 1, kind)
-        everything = f24s._get_downloadable_attachments()
-        self.assertEqual(len(everything), 3)
-        names = [a._compute_zip_file_name() for a in everything]
-        self.assertEqual(len(set(names)), 3, names)
-        self.assertIn(f"2027-01-18 {paid.name.replace('/', '-')} doc0.pdf", names)
-        action = f24s.action_download_attachments()
-        self.assertTrue(action["url"].startswith("/web/attachment/download_zip"))
+
+        def downloaded(kind=False):
+            url = f24s.action_download_pdfs(kind)["url"]
+            download = self.env["l10n_it.f24.download"].browse(int(url.split("/")[4]))
+            return base64.b64decode(download.file)
+
+        self.assertEqual(parse_f24_pdf(downloaded("quietanza"))["kind"], "quietanza")
+        self.assertEqual(parse_f24_pdf(downloaded("delega"))["kind"], "delega")
+        merged = PdfFileReader(io.BytesIO(downloaded()))
+        self.assertEqual(len(merged.pages), 2)
+        with self.assertRaises(UserError):
+            f24s.action_download_pdfs("ricevuta")

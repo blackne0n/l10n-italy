@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:34+0000\n"
+"POT-Creation-Date: 2026-12-13 15:54+0000\n"
 "PO-Revision-Date: 2026-12-12 16:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -232,11 +232,6 @@ msgid "Annullamento: payment %(protocol)s cancelled on %(date)s."
 msgstr "Annullamento: pagamento %(protocol)s annullato il %(date)s."
 
 #. module: l10n_it_f24_base
-#: model:ir.model,name:l10n_it_f24_base.model_ir_attachment
-msgid "Attachment"
-msgstr "Allegato"
-
-#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__message_attachment_count
 msgid "Attachment Count"
 msgstr "Numero allegati"
@@ -398,6 +393,7 @@ msgstr "Crea la registrazione contabile alla data di pagamento."
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__create_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__create_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__create_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__create_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__create_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__create_uid
@@ -408,6 +404,7 @@ msgstr "Creato da"
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__create_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__create_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__create_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__create_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__create_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__create_date
@@ -487,6 +484,7 @@ msgstr "Detrazione"
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__display_name
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__display_name
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__display_name
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__display_name
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__display_name
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__display_name
@@ -496,8 +494,8 @@ msgstr "Nome visualizzato"
 
 #. module: l10n_it_f24_base
 #: model:ir.actions.server,name:l10n_it_f24_base.action_l10n_it_f24_download_all
-msgid "Download All Attachments"
-msgstr "Scarica tutti gli allegati"
+msgid "Download All PDFs"
+msgstr "Scarica tutti i PDF"
 
 #. module: l10n_it_f24_base
 #: model:ir.actions.server,name:l10n_it_f24_base.action_l10n_it_f24_download_deleghe
@@ -507,11 +505,6 @@ msgstr "Scarica deleghe"
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Download F24 File"
-msgstr "Scarica file F24"
-
-#. module: l10n_it_f24_base
-#: model:ir.actions.server,name:l10n_it_f24_base.action_l10n_it_f24_download_files
-msgid "Download F24 Files"
 msgstr "Scarica file F24"
 
 #. module: l10n_it_f24_base
@@ -616,6 +609,11 @@ msgid "F24 Lines"
 msgstr "Righe F24"
 
 #. module: l10n_it_f24_base
+#: model:ir.model,name:l10n_it_f24_base.model_l10n_it_f24_download
+msgid "F24 PDFs Download"
+msgstr "Download PDF F24"
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_account_setup_bank_manual_config__l10n_it_is_f24_payment
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_res_partner_bank__l10n_it_is_f24_payment
 msgid "F24 Payment Ability"
@@ -645,6 +643,7 @@ msgid "F24 clearing"
 msgstr "Transitorio F24"
 
 #. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__file
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode_update__file
 msgid "File"
 msgstr "File"
@@ -692,6 +691,7 @@ msgstr "Contiene messaggio"
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__id
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__id
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__id
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__id
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__id
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__id
@@ -869,6 +869,7 @@ msgstr "Tipo"
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__write_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__write_uid
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__write_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__write_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__write_uid
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__write_uid
@@ -879,6 +880,7 @@ msgstr "Ultimo aggiornamento di"
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__write_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__write_date
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__write_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_import__write_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__write_date
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__write_date
@@ -950,6 +952,7 @@ msgstr "Scadenza mia attività"
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_code__name
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__name
 msgid "Name"
 msgstr "Nome"
 
@@ -1256,6 +1259,12 @@ msgstr "Inviato dall'intermediario"
 #. module: l10n_it_f24_base
 #. odoo-python
 #: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "Set the birth place and province of the taxpayer."
+msgstr "Indicare comune e provincia di nascita del contribuente."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
 msgid "Set the code of the other social security body."
 msgstr "Impostare il codice dell'altro ente previdenziale."
 
@@ -1352,6 +1361,12 @@ msgstr ""
 #: code:addons/l10n_it_f24_base/wizards/f24_tributecode_update.py:0
 msgid "The file is not the xlsx of the table."
 msgstr "Il file non è l'xlsx della tabella."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "The selected F24s have no such PDF."
+msgstr "Gli F24 selezionati non hanno PDF di questo tipo."
 
 #. module: l10n_it_f24_base
 #. odoo-python

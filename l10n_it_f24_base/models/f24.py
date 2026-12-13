@@ -8,6 +8,7 @@ from stdnum.it import codicefiscale
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_is_zero
+from odoo.tools.pdf import merge_pdf
 
 from ..wizards.f24_import import parse_f24_pdf
 
@@ -89,7 +90,7 @@ class F24(models.Model):
     _name = "l10n_it.f24"
     _description = "F24"
     _order = "payment_date desc, id desc"
-    _inherit = ["mail.thread", "mail.activity.mixin", "ir.attachment.action_download"]
+    _inherit = ["mail.thread", "mail.activity.mixin"]
     _rec_names_search = ["name", "description", "protocol_number"]
 
     name = fields.Char(
@@ -502,22 +503,38 @@ class F24(models.Model):
             }
         )
 
-    def _get_downloadable_attachments(self):
-        """Attachments of one kind (context f24_attachment_kind): "file" for
-        the F24 files, or the kind the importer reads in a PDF (quietanza,
-        delega, ricevuta, annullamento). All attachments without it."""
-        kind = self.env.context.get("f24_attachment_kind")
-        if kind == "file":
-            return self.attach_id
-        attachments = super()._get_downloadable_attachments()
-        if not kind:
-            return attachments
-        # ponytail: reads every PDF at each download; store the kind at import
-        # if this gets slow
-        return attachments.filtered(
-            lambda a: a.mimetype == "application/pdf"
-            and (parse_f24_pdf(a.raw) or {}).get("kind") == kind
+    def action_download_pdfs(self, kind=False):
+        """The PDFs of these F24s merged in one, by payment date: those of
+        one kind the importer reads (quietanza, delega, ricevuta), or all."""
+        attachments = self.env["ir.attachment"].search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "in", self.ids),
+                ("mimetype", "=", "application/pdf"),
+            ]
         )
+        dates = {f24.id: f24.payment_date for f24 in self}
+        attachments = attachments.sorted(lambda a: (dates[a.res_id], a.id))
+        if kind:
+            # ponytail: reads every PDF at each download; store the kind at
+            # import if this gets slow
+            attachments = attachments.filtered(
+                lambda a: (parse_f24_pdf(a.raw) or {}).get("kind") == kind
+            )
+        if not attachments:
+            raise UserError(_("The selected F24s have no such PDF."))
+        download = self.env["l10n_it.f24.download"].create(
+            {
+                "name": f"F24-{kind or 'documenti'}.pdf",
+                "file": base64.b64encode(merge_pdf(attachments.mapped("raw"))),
+            }
+        )
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{download._name}/{download.id}/file/"
+            f"{download.name}?download=true",
+            "target": "self",
+        }
 
     def _get_f24_file_content(self):
         """The F24 telematico file (records A, M, V, Z), ASCII with CR LF."""
@@ -544,6 +561,10 @@ class F24(models.Model):
             raise UserError(_("The F24 has no lines."))
         if self.amount < 0:
             raise UserError(_("The total amount of the F24 cannot be negative."))
+        if not self.company_id.partner_id.is_company and not (
+            self.fornitore_birth_place and self.fornitore_birth_province
+        ):
+            raise UserError(_("Set the birth place and province of the taxpayer."))
         for section, rows in SECTION_ROWS.items():
             lines = self.f24line_ids.filtered(lambda line, s=section: line.section == s)
             if len(lines) > rows:
@@ -568,6 +589,16 @@ class F24(models.Model):
                 )
         if self.altro_line_ids and not self.other_ente_code:
             raise UserError(_("Set the code of the other social security body."))
+
+    def _person_names(self):
+        """Surname and first name of a company that is a person: those of
+        partner_firstname when installed, else split as l10n_it_edi does for
+        e-invoices (first word: first name)."""
+        partner = self.company_id.partner_id
+        if "lastname" in partner._fields:
+            return partner.lastname or "", partner.firstname or ""
+        first, _sep, last = (partner.name or "").strip().partition(" ")
+        return last.strip(), first
 
     ## Print records
     def _print_a_record(self):
@@ -602,8 +633,7 @@ class F24(models.Model):
         else:
             # Fornitore is a person
             # Last name (39)
-            name = str(company.firstname).ljust(24)[:24]
-            surname = str(company.lastname).ljust(20)[:20]
+            surname, name = self._person_names()
             sex = codicefiscale.get_gender(company.l10n_it_codice_fiscale)
             birth_date = codicefiscale.get_birth_date(company.l10n_it_codice_fiscale)
             birth_place = str(self.fornitore_birth_place).ljust(40)[:40]
@@ -678,10 +708,11 @@ class F24(models.Model):
         # Filler
         record += " " * 56
         if not company.is_company:
+            surname, name = self._person_names()
             # last name (438)
-            record += str(company.lastname).ljust(24)[:24]
+            record += surname.ljust(24)[:24]
             # first name (462)
-            record += str(company.firstname).ljust(20)[:20]
+            record += name.ljust(20)[:20]
             # Birth date (482)
             record += codicefiscale.get_birth_date(
                 company.l10n_it_codice_fiscale
@@ -1095,17 +1126,14 @@ class F24TributeCode(models.Model):
             record.display_name = f"{record.code} {record.description or ''}"[:60]
 
 
-class IrAttachment(models.Model):
-    _inherit = "ir.attachment"
+class F24Download(models.TransientModel):
+    """A PDF merged for download, removed with the other transient records."""
 
-    def _compute_zip_file_name(self):
-        """In a zip of F24 attachments, the payment date and the F24 go first:
-        files sort by date and same-named files do not overwrite each other."""
-        name = super()._compute_zip_file_name()
-        if self.res_model != "l10n_it.f24":
-            return name
-        f24 = self.env["l10n_it.f24"].browse(self.res_id)
-        return f"{f24.payment_date} {f24.name.replace('/', '-')} {name}"
+    _name = "l10n_it.f24.download"
+    _description = "F24 PDFs Download"
+
+    name = fields.Char()
+    file = fields.Binary(attachment=False)
 
 
 class F24Code(models.Model):

@@ -105,9 +105,9 @@ the document. An annullamento adds a note and an activity.
 **Downloading documents**
 
 Select F24s in the list (e.g. filtered by payment date) and use Actions
-> Download Quietanze, Deleghe, Ricevute di Invio, F24 Files or All
-Attachments: one zip, each file named after the payment date and the
-F24.
+> Download Quietanze, Deleghe, Ricevute di Invio or All PDFs: one PDF
+with the documents in payment date order. The .f24 file of each F24 is
+downloaded from its form.
 
 Known issues / Roadmap
 ======================
