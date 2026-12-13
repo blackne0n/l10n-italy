@@ -567,7 +567,17 @@ class TestF24(TransactionCase):
             line.ente_code = "A859"
             line.codice_tributo = self.code["3847"]
             line.debit = 2.0
+        # The INAIL causale is typed after the sede picked
+        with form.inail_line_ids.new() as line:
+            line.inail_office_id = Code._find("inail_office", "13900")
+            line.reference = "12345678"
+            line.causale = "P"
+            line.debit = 3.0
         f24 = form.save()
+        self.assertEqual(
+            (f24.inail_line_ids.office_code, f24.inail_line_ids.causale),
+            ("13900", "P"),
+        )
         self.assertEqual(
             (f24.inps_line_ids.office_code, f24.inps_line_ids.causale), ("8901", "C10")
         )

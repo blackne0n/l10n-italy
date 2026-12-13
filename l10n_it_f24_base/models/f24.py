@@ -916,21 +916,21 @@ class F24Line(models.Model):
     inps_office_id = fields.Many2one(
         "l10n_it.f24.code",
         string="Codice Sede INPS",
-        compute="_compute_code_ids",
+        compute="_compute_office_ids",
         inverse="_inverse_inps_office_id",
         domain=[("kind", "=", "inps_office")],
     )
     inps_causale_id = fields.Many2one(
         "l10n_it.f24.code",
         string="Causale Contributo INPS",
-        compute="_compute_code_ids",
+        compute="_compute_inps_causale_id",
         inverse="_inverse_inps_causale_id",
         domain=[("kind", "=", "inps_causale")],
     )
     inail_office_id = fields.Many2one(
         "l10n_it.f24.code",
         string="Codice Sede INAIL",
-        compute="_compute_code_ids",
+        compute="_compute_office_ids",
         inverse="_inverse_inail_office_id",
         domain=[("kind", "=", "inail_office")],
     )
@@ -938,7 +938,7 @@ class F24Line(models.Model):
     imu_ente_id = fields.Many2one(
         "l10n_it.f24.code",
         string="Codice Ente IMU",
-        compute="_compute_code_ids",
+        compute="_compute_imu_ente_id",
         inverse="_inverse_imu_ente_id",
         domain=[("kind", "in", ("municipality", "province"))],
     )
@@ -976,15 +976,27 @@ class F24Line(models.Model):
         for record in self:
             record.ente_code = record.region_code
 
-    # Not on section: it follows the tax code, and picking the tax code after
-    # the comune would empty the comune. Each tab shows only its pickers.
-    @api.depends("office_code", "causale", "ente_code")
-    def _compute_code_ids(self):
+    # Each picker depends on its own code only: in the form, a picker set on a
+    # new line is not yet in its code, and any recompute (of the section from
+    # the tax code, or from another code typed) would empty it. Each tab
+    # shows only its pickers.
+    @api.depends("office_code")
+    def _compute_office_ids(self):
         Code = self.env["l10n_it.f24.code"]
         for record in self:
             record.inps_office_id = Code._find("inps_office", record.office_code)
-            record.inps_causale_id = Code._find("inps_causale", record.causale)
             record.inail_office_id = Code._find("inail_office", record.office_code)
+
+    @api.depends("causale")
+    def _compute_inps_causale_id(self):
+        Code = self.env["l10n_it.f24.code"]
+        for record in self:
+            record.inps_causale_id = Code._find("inps_causale", record.causale)
+
+    @api.depends("ente_code")
+    def _compute_imu_ente_id(self):
+        Code = self.env["l10n_it.f24.code"]
+        for record in self:
             record.imu_ente_id = Code._find(
                 "municipality", record.ente_code
             ) or Code._find("province", record.ente_code)
