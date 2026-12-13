@@ -219,14 +219,26 @@
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
                                     <field
-                                        name="office_code"
+                                        name="inps_office_id"
                                         string="Codice Sede"
-                                        required="1"
+                                        options="{'no_create': True}"
+                                        required="not office_code"
+                                    />
+                                    <field
+                                        name="office_code"
+                                        string="Codice Sede (manuale)"
+                                        optional="hide"
+                                    />
+                                    <field
+                                        name="inps_causale_id"
+                                        string="Causale Contributo"
+                                        options="{'no_create': True}"
+                                        required="not causale"
                                     />
                                     <field
                                         name="causale"
-                                        string="Causale Contributo"
-                                        required="1"
+                                        string="Causale (manuale)"
+                                        optional="hide"
                                     />
                                     <field
                                         name="reference"
@@ -288,9 +300,16 @@
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
                                     <field
-                                        name="ente_code"
+                                        name="municipality_id"
                                         string="Codice Ente/Codice Comune"
-                                        required="1"
+                                        context="{'f24_municipality': True}"
+                                        options="{'no_create': True}"
+                                        required="not ente_code"
+                                    />
+                                    <field
+                                        name="ente_code"
+                                        string="Codice Ente (manuale)"
+                                        optional="hide"
                                     />
                                     <field name="imu_ravvedimento" optional="show" />
                                     <field
@@ -339,9 +358,15 @@
                                 <list editable="bottom">
                                     <field name="section" column_invisible="1" />
                                     <field
-                                        name="office_code"
+                                        name="inail_office_id"
                                         string="Codice Sede"
-                                        required="1"
+                                        options="{'no_create': True}"
+                                        required="not office_code"
+                                    />
+                                    <field
+                                        name="office_code"
+                                        string="Codice Sede (manuale)"
+                                        optional="hide"
                                     />
                                     <field
                                         name="reference"
@@ -365,7 +390,8 @@
                             <group>
                                 <group>
                                     <field
-                                        name="other_ente_code"
+                                        name="other_ente_id"
+                                        options="{'no_create': True}"
                                         readonly="state != 'draft'"
                                     />
                                 </group>
@@ -489,15 +515,49 @@
         <field name="sequence" eval="20" />
     </record>
 
-    <record id="l10n_it_f24_base_account_tax_form_inherit" model="ir.ui.view">
-        <field name="name">account.tax.form.l10n.it.f24.base.inherit</field>
-        <field name="model">account.tax</field>
-        <field name="inherit_id" ref="account.view_tax_form" />
+    <record id="l10n_it_f24_code_list" model="ir.ui.view">
+        <field name="name">l10n.it.f24.code.list</field>
+        <field name="model">l10n_it.f24.code</field>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='tax_group_id']" position="after">
-                <field name="l10n_it_f24_codice_tributo_id" />
-            </xpath>
+            <list editable="bottom">
+                <field name="kind" />
+                <field name="code" />
+                <field name="name" />
+                <field name="active" optional="hide" />
+            </list>
         </field>
+    </record>
+
+    <record id="l10n_it_f24_code_search" model="ir.ui.view">
+        <field name="name">l10n.it.f24.code.search</field>
+        <field name="model">l10n_it.f24.code</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code" />
+                <field name="name" />
+                <group>
+                    <filter
+                        name="group_kind"
+                        string="Kind"
+                        context="{'group_by': 'kind'}"
+                    />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_l10n_it_f24_code" model="ir.actions.act_window">
+        <field name="name">F24 Codes</field>
+        <field name="res_model">l10n_it.f24.code</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+    </record>
+
+    <record id="l10n_it_f24_codes_menuitem" model="ir.ui.menu">
+        <field name="name">F24 Codes</field>
+        <field name="parent_id" ref="account.account_account_menu" />
+        <field name="action" ref="action_l10n_it_f24_code" />
+        <field name="sequence" eval="21" />
     </record>
 
     <record id="res_company_form_inherit_l10n_it_f24_base" model="ir.ui.view">

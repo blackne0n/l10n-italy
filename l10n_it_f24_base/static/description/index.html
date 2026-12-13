@@ -423,12 +423,18 @@ debit and credit accounts of the codes you use.</li>
 <li>Accounting &gt; Journal Entries &gt; F24: create an F24 with a description
 (it becomes the file name: letters, digits, <tt class="docutils literal">-</tt> and <tt class="docutils literal">_</tt>, at most
 26 characters, as Desktop Telematico requires) and its lines, one tab
-per section.</li>
+per section. Sedi INPS and INAIL, causali INPS, regioni, comuni and
+other social security bodies are picked from the tables of the
+Agenzia delle Entrate (Accounting &gt; Configuration &gt; F24 Codes, where
+new codes are added); a code missing there can be typed in the hidden
+“(manuale)” column.</li>
 <li>Download the .f24 file, check and send it with Desktop Telematico (or
 F24 web), then press “Mark as Sent” and type the protocol: the file
 is frozen from then on.</li>
 <li>Confirm to create the accounting entry, posted at the payment date.
-The F24 becomes paid when the bank statement reconciles it.</li>
+The F24 becomes paid when the bank statement reconciles it. Without
+“Create Accounting Move”, it becomes paid when its quietanza is
+imported.</li>
 </ol>
 <p><strong>F24 from documents</strong></p>
 <p>“Import PDF” in the F24 list takes many PDFs at once: deleghe to pay or
@@ -451,11 +457,15 @@ F24.</p>
 holds (several V records).</li>
 <li>F24 ELIDE and F24 Accise: no file is generated and their PDFs are not
 read; track them by hand (total without lines, PDF in the chatter).</li>
-<li>A quietanza leaves the F24 “Sent”: it becomes “Paid” when the bank
-statement reconciles its entry. A quietanza with no matching F24
-creates one sent by the intermediary, even when it was paid with F24
-web.</li>
+<li>With an accounting entry, a quietanza leaves the F24 “Sent”: it
+becomes “Paid” when the bank statement reconciles the entry. A
+quietanza with no matching F24 creates one sent by the intermediary,
+even when it was paid with F24 web.</li>
 <li>Import of the lines of “Altri enti previdenziali” from PDFs.</li>
+<li>Causali INAIL and of the other social security bodies have no table:
+they are typed. The table of the sedi INAIL is the Agenzia’s of
+16/11/2022; the causali INPS change several times a year and are
+updated by hand.</li>
 <li>Sending from Odoo: preparing a file for sending needs the user’s
 Entratel PIN inside Desktop Telematico, so files are sent by hand.</li>
 </ul>

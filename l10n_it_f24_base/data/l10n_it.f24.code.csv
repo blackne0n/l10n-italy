@@ -1,0 +1,653 @@
+id,kind,code,name
+f24_code_inps_office_0100,inps_office,0100,Agrigento
+f24_code_inps_office_0101,inps_office,0101,Sciacca
+f24_code_inps_office_0200,inps_office,0200,Alessandria
+f24_code_inps_office_0300,inps_office,0300,Ancona
+f24_code_inps_office_0391,inps_office,0391,Jesi
+f24_code_inps_office_0400,inps_office,0400,Aosta
+f24_code_inps_office_0500,inps_office,0500,Arezzo
+f24_code_inps_office_0600,inps_office,0600,Ascoli Piceno
+f24_code_inps_office_0690,inps_office,0690,Fermo
+f24_code_inps_office_0700,inps_office,0700,Asti
+f24_code_inps_office_0800,inps_office,0800,Avellino
+f24_code_inps_office_0890,inps_office,0890,Ariano Irpino
+f24_code_inps_office_0900,inps_office,0900,Bari
+f24_code_inps_office_0901,inps_office,0901,Andria
+f24_code_inps_office_0993,inps_office,0993,Gioia del Colle
+f24_code_inps_office_1000,inps_office,1000,Belluno
+f24_code_inps_office_1100,inps_office,1100,Benevento
+f24_code_inps_office_1200,inps_office,1200,Bergamo
+f24_code_inps_office_1300,inps_office,1300,Bologna
+f24_code_inps_office_1301,inps_office,1301,Imola
+f24_code_inps_office_1393,inps_office,1393,San Lazzaro di Savena
+f24_code_inps_office_1400,inps_office,1400,Bolzano
+f24_code_inps_office_1491,inps_office,1491,Merano
+f24_code_inps_office_1500,inps_office,1500,Brescia
+f24_code_inps_office_1594,inps_office,1594,Manerbio
+f24_code_inps_office_1595,inps_office,1595,Chiari
+f24_code_inps_office_1600,inps_office,1600,Brindisi
+f24_code_inps_office_1700,inps_office,1700,Cagliari
+f24_code_inps_office_1701,inps_office,1701,Iglesias
+f24_code_inps_office_1791,inps_office,1791,Quartu Sant'Elena
+f24_code_inps_office_1800,inps_office,1800,Caltanissetta
+f24_code_inps_office_1900,inps_office,1900,Campobasso
+f24_code_inps_office_1990,inps_office,1990,Termoli
+f24_code_inps_office_2000,inps_office,2000,Caserta
+f24_code_inps_office_2001,inps_office,2001,Aversa
+f24_code_inps_office_2100,inps_office,2100,Catania
+f24_code_inps_office_2190,inps_office,2190,Caltagirone
+f24_code_inps_office_2200,inps_office,2200,Catanzaro
+f24_code_inps_office_2201,inps_office,2201,Lamezia Terme
+f24_code_inps_office_2202,inps_office,2202,Vibo Valenzia
+f24_code_inps_office_2203,inps_office,2203,Crotone
+f24_code_inps_office_2300,inps_office,2300,Chieti
+f24_code_inps_office_2391,inps_office,2391,Vasto
+f24_code_inps_office_2400,inps_office,2400,Como
+f24_code_inps_office_2401,inps_office,2401,Lecco
+f24_code_inps_office_2490,inps_office,2490,Cantù
+f24_code_inps_office_2500,inps_office,2500,Cosenza
+f24_code_inps_office_2501,inps_office,2501,Rossano Calabro
+f24_code_inps_office_2590,inps_office,2590,Paola
+f24_code_inps_office_2591,inps_office,2591,Castrovillari
+f24_code_inps_office_2600,inps_office,2600,Cremona
+f24_code_inps_office_2700,inps_office,2700,Cuneo
+f24_code_inps_office_2791,inps_office,2791,Alba C.O
+f24_code_inps_office_2792,inps_office,2792,Mondovì
+f24_code_inps_office_2800,inps_office,2800,Enna
+f24_code_inps_office_2900,inps_office,2900,Ferrara
+f24_code_inps_office_3000,inps_office,3000,Firenze
+f24_code_inps_office_3001,inps_office,3001,Prato
+f24_code_inps_office_3090,inps_office,3090,Empoli C.O
+f24_code_inps_office_3093,inps_office,3093,Scandicci
+f24_code_inps_office_3094,inps_office,3094,Sesto Fiorentino
+f24_code_inps_office_3100,inps_office,3100,Foggia
+f24_code_inps_office_3191,inps_office,3191,San Severo
+f24_code_inps_office_3200,inps_office,3200,Forli'
+f24_code_inps_office_3201,inps_office,3201,Rimini
+f24_code_inps_office_3290,inps_office,3290,Cesena C.O.
+f24_code_inps_office_3300,inps_office,3300,Frosinone
+f24_code_inps_office_3301,inps_office,3301,Cassino
+f24_code_inps_office_3400,inps_office,3400,Genova
+f24_code_inps_office_3401,inps_office,3401,Sestri Levante
+f24_code_inps_office_3402,inps_office,3402,Sestri Ponente
+f24_code_inps_office_3500,inps_office,3500,Gorizia
+f24_code_inps_office_3600,inps_office,3600,Grosseto
+f24_code_inps_office_3700,inps_office,3700,Imperia
+f24_code_inps_office_3800,inps_office,3800,L'Aquila
+f24_code_inps_office_3801,inps_office,3801,Sulmona
+f24_code_inps_office_3802,inps_office,3802,Avezzano
+f24_code_inps_office_3900,inps_office,3900,La Spezia
+f24_code_inps_office_4000,inps_office,4000,Latina
+f24_code_inps_office_4091,inps_office,4091,Terracina
+f24_code_inps_office_4100,inps_office,4100,Lecce
+f24_code_inps_office_4101,inps_office,4101,Casarano
+f24_code_inps_office_4190,inps_office,4190,Nardò
+f24_code_inps_office_4200,inps_office,4200,Livorno
+f24_code_inps_office_4201,inps_office,4201,Piombino
+f24_code_inps_office_4300,inps_office,4300,Lucca
+f24_code_inps_office_4400,inps_office,4400,Macerata
+f24_code_inps_office_4500,inps_office,4500,Mantova
+f24_code_inps_office_4600,inps_office,4600,Massa Carrara
+f24_code_inps_office_4700,inps_office,4700,Matera
+f24_code_inps_office_4800,inps_office,4800,Messina
+f24_code_inps_office_4891,inps_office,4891,Santa Teresa di Riva
+f24_code_inps_office_4892,inps_office,4892,Barcellona Pozzo di Gotto
+f24_code_inps_office_4894,inps_office,4894,Milazzo
+f24_code_inps_office_4900,inps_office,4900,Milano
+f24_code_inps_office_4901,inps_office,4901,Monza
+f24_code_inps_office_4902,inps_office,4902,Milano Nord
+f24_code_inps_office_4903,inps_office,4903,Milano Missori
+f24_code_inps_office_4904,inps_office,4904,Milano Fiori
+f24_code_inps_office_4905,inps_office,4905,Milano Corvetto
+f24_code_inps_office_4908,inps_office,4908,Milano Legnano
+f24_code_inps_office_4909,inps_office,4909,Milano Seregno (C.O.)
+f24_code_inps_office_4927,inps_office,4927,Lodi
+f24_code_inps_office_4955,inps_office,4955,Sesto San Giovanni
+f24_code_inps_office_4979,inps_office,4979,Vimercate
+f24_code_inps_office_4991,inps_office,4991,Melegnano
+f24_code_inps_office_4995,inps_office,4995,Desio (C.O.)
+f24_code_inps_office_5000,inps_office,5000,Modena
+f24_code_inps_office_5094,inps_office,5094,Sassuolo
+f24_code_inps_office_5100,inps_office,5100,Napoli
+f24_code_inps_office_5101,inps_office,5101,Castellammare di Stabia
+f24_code_inps_office_5102,inps_office,5102,Nola
+f24_code_inps_office_5103,inps_office,5103,Napoli Arzano
+f24_code_inps_office_5104,inps_office,5104,Napoli Soccavo
+f24_code_inps_office_5105,inps_office,5105,Napoli Vomero
+f24_code_inps_office_5106,inps_office,5106,Pozzuoli
+f24_code_inps_office_5199,inps_office,5199,Giugliano
+f24_code_inps_office_5200,inps_office,5200,Novara
+f24_code_inps_office_5290,inps_office,5290,V.C.O. - Verbano Cusio Ossola
+f24_code_inps_office_5300,inps_office,5300,Nuoro
+f24_code_inps_office_5400,inps_office,5400,Padova
+f24_code_inps_office_5490,inps_office,5490,Cittadella
+f24_code_inps_office_5500,inps_office,5500,Palermo
+f24_code_inps_office_5502,inps_office,5502,Palermo Sud Ovest
+f24_code_inps_office_5503,inps_office,5503,Carini
+f24_code_inps_office_5593,inps_office,5593,Bagheria
+f24_code_inps_office_5600,inps_office,5600,Parma
+f24_code_inps_office_5700,inps_office,5700,Pavia
+f24_code_inps_office_5791,inps_office,5791,Vigevano
+f24_code_inps_office_5800,inps_office,5800,Perugia
+f24_code_inps_office_5801,inps_office,5801,Citta' di Castello
+f24_code_inps_office_5890,inps_office,5890,Foligno
+f24_code_inps_office_5900,inps_office,5900,Pesaro
+f24_code_inps_office_5992,inps_office,5992,Fano
+f24_code_inps_office_6000,inps_office,6000,Pescara
+f24_code_inps_office_6100,inps_office,6100,Piacenza
+f24_code_inps_office_6200,inps_office,6200,Pisa
+f24_code_inps_office_6300,inps_office,6300,Pistoia
+f24_code_inps_office_6400,inps_office,6400,Potenza
+f24_code_inps_office_6490,inps_office,6490,Melfi
+f24_code_inps_office_6500,inps_office,6500,Ragusa
+f24_code_inps_office_6590,inps_office,6590,Modica
+f24_code_inps_office_6600,inps_office,6600,Ravenna
+f24_code_inps_office_6691,inps_office,6691,Lugo
+f24_code_inps_office_6700,inps_office,6700,Reggio Calabria
+f24_code_inps_office_6790,inps_office,6790,Palmi
+f24_code_inps_office_6791,inps_office,6791,Locri
+f24_code_inps_office_6800,inps_office,6800,Reggio Emilia
+f24_code_inps_office_6891,inps_office,6891,Guastalla
+f24_code_inps_office_6900,inps_office,6900,Rieti
+f24_code_inps_office_7000,inps_office,7000,Roma
+f24_code_inps_office_7001,inps_office,7001,Roma Eur
+f24_code_inps_office_7002,inps_office,7002,Roma Monteverde
+f24_code_inps_office_7003,inps_office,7003,Roma Ostia Lido
+f24_code_inps_office_7004,inps_office,7004,Roma Montesacro
+f24_code_inps_office_7005,inps_office,7005,Roma Centro
+f24_code_inps_office_7006,inps_office,7006,Civitavecchia
+f24_code_inps_office_7009,inps_office,7009,Roma Casilino Prenestino
+f24_code_inps_office_7010,inps_office,7010,Roma Tuscolano
+f24_code_inps_office_7012,inps_office,7012,Roma Aurelio
+f24_code_inps_office_7013,inps_office,7013,Roma Tiburtino
+f24_code_inps_office_7014,inps_office,7014,Roma Flaminio
+f24_code_inps_office_7015,inps_office,7015,Pomezia
+f24_code_inps_office_7074,inps_office,7074,Grottaferrata
+f24_code_inps_office_7091,inps_office,7091,Tivoli
+f24_code_inps_office_7092,inps_office,7092,Velletri
+f24_code_inps_office_7094,inps_office,7094,Monterotondo
+f24_code_inps_office_7095,inps_office,7095,Anzio
+f24_code_inps_office_7096,inps_office,7096,Palestrina
+f24_code_inps_office_7099,inps_office,7099,Guidonia
+f24_code_inps_office_7100,inps_office,7100,Rovigo
+f24_code_inps_office_7200,inps_office,7200,Salerno
+f24_code_inps_office_7201,inps_office,7201,Nocera Inferiore
+f24_code_inps_office_7202,inps_office,7202,Battipaglia
+f24_code_inps_office_7300,inps_office,7300,Sassari
+f24_code_inps_office_7390,inps_office,7390,Olbia
+f24_code_inps_office_7400,inps_office,7400,Savona
+f24_code_inps_office_7500,inps_office,7500,Siena
+f24_code_inps_office_7600,inps_office,7600,Siracusa
+f24_code_inps_office_7601,inps_office,7601,Noto
+f24_code_inps_office_7700,inps_office,7700,Sondrio
+f24_code_inps_office_7800,inps_office,7800,Taranto
+f24_code_inps_office_7890,inps_office,7890,Manduria
+f24_code_inps_office_7900,inps_office,7900,Teramo
+f24_code_inps_office_8000,inps_office,8000,Terni
+f24_code_inps_office_8100,inps_office,8100,Torino
+f24_code_inps_office_8101,inps_office,8101,Moncalieri
+f24_code_inps_office_8102,inps_office,8102,Ivrea
+f24_code_inps_office_8103,inps_office,8103,Torino Nord / Torino Sud
+f24_code_inps_office_8105,inps_office,8105,Pinerolo
+f24_code_inps_office_8106,inps_office,8106,Collegno
+f24_code_inps_office_8110,inps_office,8110,Torino Lingotto
+f24_code_inps_office_8191,inps_office,8191,Orbassano
+f24_code_inps_office_8192,inps_office,8192,Chieri
+f24_code_inps_office_8193,inps_office,8193,Chivasso
+f24_code_inps_office_8200,inps_office,8200,Trapani
+f24_code_inps_office_8290,inps_office,8290,Marsala
+f24_code_inps_office_8300,inps_office,8300,Trento
+f24_code_inps_office_8400,inps_office,8400,Treviso
+f24_code_inps_office_8490,inps_office,8490,Conegliano C.O.
+f24_code_inps_office_8500,inps_office,8500,Trieste
+f24_code_inps_office_8600,inps_office,8600,Udine
+f24_code_inps_office_8691,inps_office,8691,Cervignano del Friuli
+f24_code_inps_office_8700,inps_office,8700,Varese
+f24_code_inps_office_8790,inps_office,8790,Busto Arsizio C.O.
+f24_code_inps_office_8800,inps_office,8800,Venezia
+f24_code_inps_office_8801,inps_office,8801,San Dona' di Piave
+f24_code_inps_office_8891,inps_office,8891,Chioggia
+f24_code_inps_office_8894,inps_office,8894,Mestre1
+f24_code_inps_office_8900,inps_office,8900,Vercelli
+f24_code_inps_office_8901,inps_office,8901,Biella
+f24_code_inps_office_9000,inps_office,9000,Verona
+f24_code_inps_office_9090,inps_office,9090,Legnago
+f24_code_inps_office_9100,inps_office,9100,Vicenza
+f24_code_inps_office_9200,inps_office,9200,Viterbo
+f24_code_inps_office_9300,inps_office,9300,Pordenone
+f24_code_inps_office_9400,inps_office,9400,Isernia
+f24_code_inps_office_9500,inps_office,9500,Oristano
+f24_code_inps_causale_1AST,inps_causale,1AST,"Ente di Assistenza Sanitaria Integrativa per i dipendenti delle aziende del commercio, del turismo e dei servizi"
+f24_code_inps_causale_6BIC,inps_causale,6BIC,6EBIC
+f24_code_inps_causale_ABR,inps_causale,ABR,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_ABS,inps_causale,ABS,Artigiani–Commercianti Condoni/Bonus Sanzioni
+f24_code_inps_causale_ACIM,inps_causale,ACIM,Datori di lavoro - anticipazione contributo di ingresso mobilità
+f24_code_inps_causale_AD,inps_causale,AD,Artigiani e Commercianti - recupero
+f24_code_inps_causale_AF,inps_causale,AF,Artigiani e Commercianti - contributi sul minimale e correnti
+f24_code_inps_causale_AFP,inps_causale,AFP,Artigiani e Commercianti - contributi anni pregressi
+f24_code_inps_causale_ANBA,inps_causale,ANBA,Ente Nazionale Bilaterale Lavoro Impresa e Agricoltura E.N.B.L.I.A.
+f24_code_inps_causale_AP,inps_causale,AP,Artigiani e Commercianti - contributi extra minimale e correnti
+f24_code_inps_causale_API,inps_causale,API,Artigiani e Commercianti - contributi extra minimale e correnti
+f24_code_inps_causale_APM1,inps_causale,APM1,Contributi artigiani – Definizione agevolata dei processi verbali di constatazione – art. 5-quater del d.lgs. n. 218/1997
+f24_code_inps_causale_APMF,inps_causale,APMF,Gestione artigiani - Contributi a percentuale richiesti a seguito di accertamento fiscale
+f24_code_inps_causale_APP,inps_causale,APP,Artigiani e Commercianti - contributi anni pregressi
+f24_code_inps_causale_APR,inps_causale,APR,Artigiani e Commercianti - contributi extra minimale e correnti
+f24_code_inps_causale_AR,inps_causale,AR,Artigiani e Commercianti - recupero
+f24_code_inps_causale_ARI,inps_causale,ARI,Artigiani e Commercianti - recupero
+f24_code_inps_causale_ARIN,inps_causale,ARIN,Artigiani e Commercianti - recupero
+f24_code_inps_causale_ARM,inps_causale,ARM,Artigiani e Commercianti - recupero
+f24_code_inps_causale_ARMN,inps_causale,ARMN,Artigiani e Commercianti - recupero
+f24_code_inps_causale_ARN,inps_causale,ARN,Artigiani e Commercianti - recupero
+f24_code_inps_causale_ART1,inps_causale,ART1,Fondo di Assistenza Sanitaria Integrativa per i Lavoratori dell’Artigianato-SAN.ARTI
+f24_code_inps_causale_ASI1,inps_causale,ASI1,ASICOOP - Fondo Assistenza Sanitaria Integrativa per i lavoratori di Cooperative
+f24_code_inps_causale_ASIM,inps_causale,ASIM,Fondo ASIM - Ente di assistenza sanitaria integrativa per i dipendenti delle imprese esercenti servizi di pulizia e servizi integrati/multiservizi
+f24_code_inps_causale_ASPO,inps_causale,ASPO,Cassa Portieri
+f24_code_inps_causale_ASS,inps_causale,ASS,Associati in partecipazione
+f24_code_inps_causale_ASS1,inps_causale,ASS1,Fondo Integrativo del Servizio Sanitario Nazionale ASSICURMED
+f24_code_inps_causale_ASSP,inps_causale,ASSP,Contributi di assistenza sanitaria supplementare
+f24_code_inps_causale_BAS,inps_causale,BAS,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_BILD,inps_causale,BILD,"ENTEBILD – Ente Bilaterale Italiano Imprenditori, Lavoratori e Dirigenti"
+f24_code_inps_causale_BIMO,inps_causale,BIMO,EBIMO - Ente Bilaterale per l'Innovazione del Mercato Occupazionale
+f24_code_inps_causale_BINT,inps_causale,BINT,Ente Bilaterale Intercategoriale EBINT
+f24_code_inps_causale_BISE,inps_causale,BISE,Ente Bilaterale Intersettoriale E.S.B.I. (ESBI)
+f24_code_inps_causale_BLAA,inps_causale,BLAA,Agricoli
+f24_code_inps_causale_BLAS,inps_causale,BLAS,Agricoli
+f24_code_inps_causale_BOL,inps_causale,BOL,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_BPCF,inps_causale,BPCF,Agricoli
+f24_code_inps_causale_C10,inps_causale,C10,Gestione Committenti
+f24_code_inps_causale_CAL,inps_causale,CAL,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_CALL,inps_causale,CALL,Ente Bilaterale Nazionale dei Call Center ENBICALL
+f24_code_inps_causale_CAM,inps_causale,CAM,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_CARE,inps_causale,CARE,Ente Bilaterale (EBICON)
+f24_code_inps_causale_CBS,inps_causale,CBS,Artigiani–Commercianti Condoni/Bonus Sanzioni
+f24_code_inps_causale_CCNL,inps_causale,CCNL,Contributo di finanziamento dell’Ente Bilaterale della pesca (EBI PESCA)
+f24_code_inps_causale_CD,inps_causale,CD,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CF,inps_causale,CF,Artigiani e Commercianti - contributi sul minimale e correnti
+f24_code_inps_causale_CFP,inps_causale,CFP,Artigiani e Commercianti - contributi anni pregressi
+f24_code_inps_causale_CIFE,inps_causale,CIFE,Datori di lavoro - Contributi per il finanziamento dell’Ente Bilaterale Settore Privato- E.BI.NA.S.PRI
+f24_code_inps_causale_CLIS,inps_causale,CLIS,Ente Nazionale Bilaterale Lavoro Impresa e Sanità – E.N.B.L.I.S.
+f24_code_inps_causale_COC,inps_causale,COC,"Gestione commitenti - recupero crediti, sanzioni, interessi"
+f24_code_inps_causale_COS,inps_causale,COS,"Gestione commitenti - recupero crediti, sanzioni, interessi"
+f24_code_inps_causale_COSI,inps_causale,COSI,"Gestione commitenti - recupero crediti, sanzioni, interessi"
+f24_code_inps_causale_CP,inps_causale,CP,Artigiani e Commercianti - contributi extra minimale e correnti
+f24_code_inps_causale_CPI,inps_causale,CPI,Artigiani e Commercianti - contributi extra minimale e correnti
+f24_code_inps_causale_CPM1,inps_causale,CPM1,Contributi commercianti – Definizione agevolata dei processi verbali di constatazione – art. 5-quater del d.lgs. n. 218/1997
+f24_code_inps_causale_CPMF,inps_causale,CPMF,Gestione commercianti - Contributi a percentuale richiesti a seguito di accertamento fiscale
+f24_code_inps_causale_CPP,inps_causale,CPP,Artigiani e Commercianti - contributi anni pregressi
+f24_code_inps_causale_CPR,inps_causale,CPR,Artigiani e Commercianti - contributi extra minimale e correnti
+f24_code_inps_causale_CR,inps_causale,CR,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CRI,inps_causale,CRI,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CRIN,inps_causale,CRIN,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CRM,inps_causale,CRM,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CRMN,inps_causale,CRMN,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CRN,inps_causale,CRN,Artigiani e Commercianti - recupero
+f24_code_inps_causale_CUST,inps_causale,CUST,FONDO COASCO
+f24_code_inps_causale_CXX,inps_causale,CXX,Gestione Committenti
+f24_code_inps_causale_DLAA,inps_causale,DLAA,Agricoli
+f24_code_inps_causale_DLAS,inps_causale,DLAS,Agricoli
+f24_code_inps_causale_DM10,inps_causale,DM10,"DM10 attivi, passivi, insoluti"
+f24_code_inps_causale_DMC,inps_causale,DMC,Area DM - Condono
+f24_code_inps_causale_DMDD,inps_causale,DMDD,Rate dilazioni previdenziali
+f24_code_inps_causale_DMDP,inps_causale,DMDP,Rate dilazioni previdenziali
+f24_code_inps_causale_DMRA,inps_causale,DMRA,DMRA rettificativi
+f24_code_inps_causale_DMRP,inps_causale,DMRP,Rettifiche da mod. DM10/2
+f24_code_inps_causale_DOM1,inps_causale,DOM1,Datori di lavoro domestico
+f24_code_inps_causale_DOM2,inps_causale,DOM2,Datori di lavoro domestico (condono Legge 140/1997)
+f24_code_inps_causale_DOM3,inps_causale,DOM3,Area lavoratori domestici - recupero crediti LD03
+f24_code_inps_causale_DPPI,inps_causale,DPPI,Gestione 10% professionisti - Rate ed interessi
+f24_code_inps_causale_DSOS,inps_causale,DSOS,DM - calamità
+f24_code_inps_causale_EB04,inps_causale,EB04,Ente Bilaterale Settore Privato (EBISEP)
+f24_code_inps_causale_EB16,inps_causale,EB16,Ente Nazionale Bilaterale Italiano ENBITAL
+f24_code_inps_causale_EBA1,inps_causale,EBA1,Contributo di finanziamento dell'Ente Bilaterale dell'artigianato per la formazione e la sicurrezza EBAFOS
+f24_code_inps_causale_EBAN,inps_causale,EBAN,Ente Bilaterale Agricolo Nazionale E.B.A.N.
+f24_code_inps_causale_EBAP,inps_causale,EBAP,Ente Bilaterale Autonomo Settore Privato – E.BI.A.S.P.
+f24_code_inps_causale_EBAR,inps_causale,EBAR,Datori di lavoro - contributi per il finanziamento dell’Ente bilaterale EBAR
+f24_code_inps_causale_EBAS,inps_causale,EBAS,EBAS – Ente Bilaterale Autoscuole e Studi
+f24_code_inps_causale_EBAT,inps_causale,EBAT,Ente Bilaterale Nazionale per l'Artigianato e il Terziario - E.BI.N.AR.T.
+f24_code_inps_causale_EBC1,inps_causale,EBC1,Ente Bilaterale EBILCOOP
+f24_code_inps_causale_EBCD,inps_causale,EBCD,E.BI.N.CONF. - Ente Bilaterale Nazionale Confederale
+f24_code_inps_causale_EBCE,inps_causale,EBCE,Finanziamento Enti Bilaterali CED
+f24_code_inps_causale_EBCM,inps_causale,EBCM,"Contributi dovuti dai datori di lavoro per finanziamento di Enti Bilaterali (Commercio, Turismo)"
+f24_code_inps_causale_EBCO,inps_causale,EBCO,Ente Bilaterale Confederale E.BI.CONF.
+f24_code_inps_causale_EBCT,inps_causale,EBCT,Ente Bilaterale Contrattuale Nazionale per il Turismo E.BI.TUR.
+f24_code_inps_causale_EBEN,inps_causale,EBEN,E.BI.N.L. – Ente Bilaterale Nazionale del Lavoro
+f24_code_inps_causale_EBG1,inps_causale,EBG1,E.BI.GEN. – UGL/CONFIMEA Ente Bilaterale Generale
+f24_code_inps_causale_EBG9,inps_causale,EBG9,Ente Bilaterale Generale EN.BIL.GEN. Ente Bilaterale nazionale
+f24_code_inps_causale_EBI1,inps_causale,EBI1,Ente Bilaterale Piccole Imprese e Cooperative in breve E.BI.P.I.C.
+f24_code_inps_causale_EBI7,inps_causale,EBI7,E.B.I. Ente Bilaterale Italia
+f24_code_inps_causale_EBIC,inps_causale,EBIC,EBICOST - Ente Bilaterale Commercio Servizi Turismo
+f24_code_inps_causale_EBIG,inps_causale,EBIG,Ente Bilaterale Generale della Sicurezza e del Terziario “EBIGEST”
+f24_code_inps_causale_EBIL,inps_causale,EBIL,Ente Bilaterale Nazionale Imprese e Lavoratori - EBIL
+f24_code_inps_causale_EBIO,inps_causale,EBIO,Ente Bilaterale EN.BI.FO.SI e O.P.N. EN.BI.FO.SI (EN.BI.FO.SI e O.P.N. EN.BI.FO.SI)
+f24_code_inps_causale_EBIP,inps_causale,EBIP,Ente Bilaterale EBILP – Ente Bilaterale Nazionale delle libere professioni
+f24_code_inps_causale_EBIS,inps_causale,EBIS,EBISport - Ente Bilaterale Nazionale degli impianti ed attività sportive profit e non profit
+f24_code_inps_causale_EBIT,inps_causale,EBIT,EBIT - Ente Bilaterale Nazionale Industria Turistica
+f24_code_inps_causale_EBL1,inps_causale,EBL1,Ente Nazionale Bilaterale (E.N.Bi.)
+f24_code_inps_causale_EBLC,inps_causale,EBLC,Ente Nazionale Bilaterale Lavoro Impresa e Costruzioni E.N.B.L.I.C.
+f24_code_inps_causale_EBMC,inps_causale,EBMC,Ente Bilaterale Metalmeccanici – EBM
+f24_code_inps_causale_EBMQ,inps_causale,EBMQ,Fondo EBM SALUTE (EBM SALUTE)
+f24_code_inps_causale_EBMS,inps_causale,EBMS,Ente Bilaterale Metalmeccanici e Servizi – En.Bi.M.S.
+f24_code_inps_causale_EBNA,inps_causale,EBNA,Datori di lavoro - Contributi per il finanziamento dell’Ente bilaterale settore artigianato
+f24_code_inps_causale_EBNL,inps_causale,EBNL,EBINAL - Ente Bilaterale Nazionale del Lavoro
+f24_code_inps_causale_EBNU,inps_causale,EBNU,Ente Bilaterale Nazionale di Unione (E.B.N.U.)
+f24_code_inps_causale_EBON,inps_causale,EBON,Fondo di Assistenza Sanitaria Integrativa al SSN (INNOVACARE)
+f24_code_inps_causale_EBOP,inps_causale,EBOP,ENBITALIA OPN (ENBITALIA OPN)
+f24_code_inps_causale_EBOS,inps_causale,EBOS,Ente Bilaterale Operatori Sicurezza - (EBILOS)
+f24_code_inps_causale_EBPM,inps_causale,EBPM,EBIN.PMI - Ente Bilaterale Nazionale per le piccole e medie imprese
+f24_code_inps_causale_EBSA,inps_causale,EBSA,Ente Bilaterale Contrattuale Nazionale per la Sanità Privata - E.B.SA.P.
+f24_code_inps_causale_EBSC,inps_causale,EBSC,Ente Nazionale Bilaterale Scuola non statale (ENBiScuNS)
+f24_code_inps_causale_EBSP,inps_causale,EBSP,Ente Bilaterale Nazionale Settore Privato E.BI.NA.S.P.
+f24_code_inps_causale_EBTI,inps_causale,EBTI,Ente Bilaterale Terziario Italiano (E.B.T.I.)
+f24_code_inps_causale_EBTS,inps_causale,EBTS,Ente Mutualistico Bilaterale Contrattuale Nazionale per il Turismo e Servizi - E.M.B.P.T.S.
+f24_code_inps_causale_EBTU,inps_causale,EBTU,"Contributi dovuti dai datori di lavoro per finanziamento di Enti Bilaterali (Commercio, Turismo)"
+f24_code_inps_causale_EBUA,inps_causale,EBUA,ENBIUC - Ente Bilaterale UAI-CONFINTESA
+f24_code_inps_causale_EBUN,inps_causale,EBUN,EBIUNI - Ente Bilaterale Nazionale delle industrie e imprese
+f24_code_inps_causale_EBWO,inps_causale,EBWO,Ente Bilaterale EB WORK
+f24_code_inps_causale_ECON,inps_causale,ECON,Ente Bilaterale Confederale (EBICON)
+f24_code_inps_causale_EDFO,inps_causale,EDFO,Ente Paritetico nazionale per la formazione professionale e la tutela della salute e della sicurezza nei luoghi di lavoro nel settore dell’edilizia e affini EDILFORMA ITALIA
+f24_code_inps_causale_EFAR,inps_causale,EFAR,EBIFARM - Ente Bilaterale Nazionale Farmacie Private (EBIFARM)
+f24_code_inps_causale_EFEI,inps_causale,EFEI,Ente Formazione Edile Italia in breve “E.F.E.I” Ente Bilaterale Nazionale
+f24_code_inps_causale_EGB1,inps_causale,EGB1,Ente Generale Bilaterale EN.GE.B.
+f24_code_inps_causale_EILA,inps_causale,EILA,Ente Bilaterale per le Imprese e i Lavoratori Autonomi EBILA
+f24_code_inps_causale_EIMP,inps_causale,EIMP,Fondo di Assistenza Sanitaria Integrativa SANILAV (SANILAV)
+f24_code_inps_causale_EISO,inps_causale,EISO,Ente Bilaterale Nazionale Innovazione e Sviluppo Organismo Paritetico (EBINNOVA)
+f24_code_inps_causale_ELAV,inps_causale,ELAV,E.LAV. - Ente Bilaterale dei Lavoratori
+f24_code_inps_causale_EMCO,inps_causale,EMCO,Regolarizzazione lavoro sommerso -Collaboratori continuativi
+f24_code_inps_causale_EMI,inps_causale,EMI,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_EMLA,inps_causale,EMLA,Regolarizzazione lavoro sommerso - Lavoratori agricoli
+f24_code_inps_causale_ENAB,inps_causale,ENAB,ENTE NAZIONALE AUTONOMO BILATERALE E.N.A.B. IMPRESE
+f24_code_inps_causale_ENBA,inps_causale,ENBA,Datori di lavoro - contributi per il finanziamento dell'Ente Bilaterale ENBASS
+f24_code_inps_causale_ENBC,inps_causale,ENBC,Ente Bilaterale Confederale EN.BI.C.
+f24_code_inps_causale_ENBF,inps_causale,ENBF,Ente Bilaterale Federale EN.BI.F.
+f24_code_inps_causale_ENBI,inps_causale,ENBI,Ente Nazionale Bilaterale del Terziario-EBITEN
+f24_code_inps_causale_ENBL,inps_causale,ENBL,Ente Nazionale Bilaterale Lavoro e Impresa – E.N.B.L.I.
+f24_code_inps_causale_ENBT,inps_causale,ENBT,Ente Nazionale Bilaterale Lavoro Impresa e Terziario E.N.B.L.I.T.
+f24_code_inps_causale_ENFE,inps_causale,ENFE,Ente Nazionale per la Formazione e l'Ambiente - ENFEA
+f24_code_inps_causale_ENIL,inps_causale,ENIL,EBINAIL - Ente Bilaterale Nazionale Intersettoriale Lavoro
+f24_code_inps_causale_ENP1,inps_causale,ENP1,Ente Nazionale per i Patti Bilaterali ENPABIL
+f24_code_inps_causale_EPAB,inps_causale,EPAB,E.PA.BIC. – Ente Bilaterale Paritetico
+f24_code_inps_causale_EPAR,inps_causale,EPAR,Ente Paritetico C.I.F.A. - CONFSAL
+f24_code_inps_causale_EPOP,inps_causale,EPOP,Ente Bilaterale Nazionale Plurisettore - Organismo Paritetico (EBIPS)
+f24_code_inps_causale_ESAL,inps_causale,ESAL,FONDO ASSISTENZA SANITARIA INTEGRATIVA CONFAPI (Enfea Salute)
+f24_code_inps_causale_ESBI,inps_causale,ESBI,Ente Sviluppo Bilaterale Imprese per l’Italia (E.S.B.I.I.)
+f24_code_inps_causale_ESE6,inps_causale,ESE6,Ente Bilaterale per i Servizi ai Lavoratori (E.SE.LAV.)
+f24_code_inps_causale_ESIT,inps_causale,ESIT,"Ente Nazionale Bilaterale Sicurezza, Investigazioni e Tutela “ENBISIT”"
+f24_code_inps_causale_EST1,inps_causale,EST1,Datori di lavoro - Contributi per il finanziamento dell’Ente di Assistenza Sanitaria Integrativa Fondo Est
+f24_code_inps_causale_ETUR,inps_causale,ETUR,EBINTUR - Ente Bilaterale Ebintur
+f24_code_inps_causale_FAFP,inps_causale,FAFP,FASIFAR - Fondo di Assistenza Sanitaria Integrativa per i dipendenti di Farmacie Private
+f24_code_inps_causale_FASD,inps_causale,FASD,Fondo di Assistenza Sanitaria per i Dipendenti dei servizi Ambientali - FASDA
+f24_code_inps_causale_FASN,inps_causale,FASN,FASNI - Fondo Assistenza Sanitaria Nazionale Integrativa
+f24_code_inps_causale_FASS,inps_causale,FASS,FONDO di ASSISTENZA SANITARIA (F.AS.S.)
+f24_code_inps_causale_FAST,inps_causale,FAST,Fondo per i Dipendenti da Aziende Settore Turismo FAST
+f24_code_inps_causale_FAVP,inps_causale,FAVP,Fondo di Assistenza Sanitaria Integrativa Vigilanza Privata “FASIV”
+f24_code_inps_causale_FCBI,inps_causale,FCBI,FCBI - Ente Bilaterale FOR.ITALY CIU
+f24_code_inps_causale_FEDA,inps_causale,FEDA,Ente bilaterale aziende private - E.BI.AP.
+f24_code_inps_causale_FIPP,inps_causale,FIPP,Federazione Panificatori Pasticceri
+f24_code_inps_causale_FOSI,inps_causale,FOSI,FORMASICURO – Ente Paritetico Nazionale
+f24_code_inps_causale_FRI,inps_causale,FRI,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_FSL1,inps_causale,FSL1,Fondo SANIOLG – Fondo integrativo del servizio sanitario nazionale – Associazione non riconosciuta
+f24_code_inps_causale_FUEB,inps_causale,FUEB,Ente Bilaterale FESICA CONFSAL UNCI (FUEB)
+f24_code_inps_causale_HELS,inps_causale,HELS,FONDO UNIHELSE
+f24_code_inps_causale_HTL1,inps_causale,HTL1,Datori di lavoro - contributi per finanziamento di Federalberghi
+f24_code_inps_causale_INVE,inps_causale,INVE,Ente Bilaterale Nazionale Investigazioni e Sicurezza Privata (E.BI.N.I.S.P.)
+f24_code_inps_causale_IT24,inps_causale,IT24,ENBILAV - E.N.BI.LAV.
+f24_code_inps_causale_KLAA,inps_causale,KLAA,Lavoratori agricoli e PC/CF- versamenti IVS
+f24_code_inps_causale_KLAS,inps_causale,KLAS,Lavoratori agricoli e PC/CF- versamenti IVS
+f24_code_inps_causale_KPCF,inps_causale,KPCF,Lavoratori agricoli e PC/CF- versamenti IVS
+f24_code_inps_causale_LAA,inps_causale,LAA,Lavoratori autonomi agricoli e PC/CF
+f24_code_inps_causale_LAAP,inps_causale,LAAP,Lavoratori autonomi agricoli e PC/CF
+f24_code_inps_causale_LAS,inps_causale,LAS,Aziende agricole per OTI e OTD - contributi correnti
+f24_code_inps_causale_LASP,inps_causale,LASP,Aziende agricole per OTI e OTD - contributi pregressi
+f24_code_inps_causale_LASS,inps_causale,LASS,Aziende agricole per OTI e OTD - contributi pregressi - SSN
+f24_code_inps_causale_LAV1,inps_causale,LAV1,Ente Bilaterale Nazionale EBILAV
+f24_code_inps_causale_LAZ,inps_causale,LAZ,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_LIG,inps_causale,LIG,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_LOM,inps_causale,LOM,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_LPM1,inps_causale,LPM1,Contributi gestione separata liberi professionisti – Definizione agevolata dei processi verbali di constatazione – art. 5-quater del d.lgs. n. 218/1997
+f24_code_inps_causale_LPMF,inps_causale,LPMF,Gestione liberi professionisti - Contributi a percentuale richiesti a seguito di accertamento fiscale
+f24_code_inps_causale_MAR,inps_causale,MAR,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_MEDI,inps_causale,MEDI,FONDO MEDIPREV - Fondo Integrativo del Servizio Sanitario Nazionale (MEDIPREV)
+f24_code_inps_causale_MET1,inps_causale,MET1,METASALUTE - Fondo Sanitario Lavoratori Metalmeccanici e istallazione impianti
+f24_code_inps_causale_MI53,inps_causale,MI53,Ente Bilaterale Contrattuale per la Vigilanza e la Sicurezza EN.BI.VI.SI.
+f24_code_inps_causale_MOBL,inps_causale,MOBL,Mobilità lunga
+f24_code_inps_causale_MOL,inps_causale,MOL,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_OBIL,inps_causale,OBIL,Ente Bilaterale – Organismo Bilaterale Italiano Lavoro OBIL
+f24_code_inps_causale_ONBS,inps_causale,ONBS,Datori di lavoro - contributi per il finanziamento dell’Ente bilaterale ONBSI
+f24_code_inps_causale_OPNC,inps_causale,OPNC,Organismo paritetico nazionale CONFAPI
+f24_code_inps_causale_P10,inps_causale,P10,Gestione Professionisti
+f24_code_inps_causale_P10R,inps_causale,P10R,Gestione Professionisti - Rate e interessi
+f24_code_inps_causale_PANE,inps_causale,PANE,Contributo di finanziamento dell'Ente Bilaterale nazionale della panificazione e attività affini EBIPAN
+f24_code_inps_causale_PCF,inps_causale,PCF,Lavoratori autonomi agricoli e PC/CF
+f24_code_inps_causale_PCFP,inps_causale,PCFP,Lavoratori autonomi agricoli e PC/CF
+f24_code_inps_causale_PCFS,inps_causale,PCFS,PC/CF - contributi pregressi SSN
+f24_code_inps_causale_PESC,inps_causale,PESC,Pescatori autonomi
+f24_code_inps_causale_PFAC,inps_causale,PFAC,CONTRIBUTI ARTIGIANI – Definizione agevolata dei processi verbali di constatazione – art. 1 del DL n. 119/2018
+f24_code_inps_causale_PFCP,inps_causale,PFCP,CONTRIBUTI COMMERCIANTI – Definizione agevolata dei processi verbali di constatazione – art. 1 del DL n. 119/2018
+f24_code_inps_causale_PFLP,inps_causale,PFLP,CONTRIBUTI LIBERI PROFESSIONISTI – Definizione agevolata dei processi verbali di constatazione – art. 1 del DL n. 119/2018
+f24_code_inps_causale_PIE,inps_causale,PIE,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_PLAA,inps_causale,PLAA,Lavoratori autonomi agricoli - contribuzione pregressa
+f24_code_inps_causale_PLAS,inps_causale,PLAS,Aziende agricole per OTI e OTD - contribuzione pregressa
+f24_code_inps_causale_POC,inps_causale,POC,Gestione Professionisti - Rate e interessi
+f24_code_inps_causale_PORT,inps_causale,PORT,Finanziamento Enti Bilaterali Portieri
+f24_code_inps_causale_POS,inps_causale,POS,Gestione Professionisti - Rate e interessi
+f24_code_inps_causale_POSI,inps_causale,POSI,Gestione Professionisti - Rate e interessi
+f24_code_inps_causale_PPCF,inps_causale,PPCF,PC/CF - contribuzione pregressa
+f24_code_inps_causale_PRCA,inps_causale,PRCA,Aziende DM -Dilazione on line
+f24_code_inps_causale_PREV,inps_causale,PREV,Fondo Sanitario PREVILAVORO ITALIA (PREVILAVORO ITALIA)
+f24_code_inps_causale_PUG,inps_causale,PUG,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_PULI,inps_causale,PULI,FONDO COASCO ADDETTI ALLE PULIZIE
+f24_code_inps_causale_PXX,inps_causale,PXX,Gestione Professionisti
+f24_code_inps_causale_PXXR,inps_causale,PXXR,Gestione Professionisti - Rate e interessi
+f24_code_inps_causale_QUAS,inps_causale,QUAS,Cassa assistenza sanitaria quadri - QUAS
+f24_code_inps_causale_RC01,inps_causale,RC01,Crediti previdenziali
+f24_code_inps_causale_RCAD,inps_causale,RCAD,Recupero Contributo Addizionale CIG
+f24_code_inps_causale_RCFL,inps_causale,RCFL,Recupero sgravi CFL UE
+f24_code_inps_causale_RCSO,inps_causale,RCSO,Contribuzione addizionale e straordinaria di finanziamento delle prestazioni erogate dai Fondi di solidarietà
+f24_code_inps_causale_RLAA,inps_causale,RLAA,Lavoratori agricoli e PC/CF- versamenti IVS
+f24_code_inps_causale_RLAS,inps_causale,RLAS,Lavoratori agricoli e PC/CF- versamenti IVS
+f24_code_inps_causale_RPCF,inps_causale,RPCF,Lavoratori agricoli e PC/CF- versamenti IVS
+f24_code_inps_causale_RSCT,inps_causale,RSCT,Recupero spese CTU
+f24_code_inps_causale_RSLE,inps_causale,RSLE,Recupero spese legali
+f24_code_inps_causale_RUGS,inps_causale,RUGS,Rateazione Gestione separata
+f24_code_inps_causale_SADP,inps_causale,SADP,Sanzione amministrativa per incremento addizionale passeggeri – omessa comunicazione
+f24_code_inps_causale_SAL1,inps_causale,SAL1,FONDO SALUS (FONDO SALUS)
+f24_code_inps_causale_SALU,inps_causale,SALU,Fondo Integrativo del Servizio Sanitario Nazionale ai sensi dell’articolo 9 del d.lgs. 502/92 – SANI.S.P.
+f24_code_inps_causale_SANI,inps_causale,SANI,FONDOSANI - Fondo di Assistenza Sanitaria
+f24_code_inps_causale_SANL,inps_causale,SANL,Ente Bilaterale Imprese Private (EBIP)
+f24_code_inps_causale_SAR,inps_causale,SAR,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_SARC,inps_causale,SARC,Fondo Bilaterale di Assistenza Sanitaria - SANARCOM (SANARCOM)
+f24_code_inps_causale_SIC,inps_causale,SIC,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_SLAA,inps_causale,SLAA,Lavoratori autonomi agricoli - sanzioni civili
+f24_code_inps_causale_SLAS,inps_causale,SLAS,Aziende agricole per OTI e OTD - sanzioni civili
+f24_code_inps_causale_SPCF,inps_causale,SPCF,PC/CF - sanzioni civili
+f24_code_inps_causale_SSDD,inps_causale,SSDD,Recupero crediti sanitari
+f24_code_inps_causale_SSDP,inps_causale,SSDP,Recupero crediti sanitari
+f24_code_inps_causale_TCEB,inps_causale,TCEB,Enti Bilaterali per il Terziario
+f24_code_inps_causale_TG15,inps_causale,TG15,Ente Nazionale Bilaterale per la Formazione E.N.Bi.Form.
+f24_code_inps_causale_TOS,inps_causale,TOS,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_TRE,inps_causale,TRE,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_TUEB,inps_causale,TUEB,Finanziamento Enti Bilaterali Turismo
+f24_code_inps_causale_UMB,inps_causale,UMB,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_UNSI,inps_causale,UNSI,Unione Nazionale Sindacale Imprenditori e Coltivatori
+f24_code_inps_causale_VAL,inps_causale,VAL,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_VEN,inps_causale,VEN,Crediti Servizio Sanitario Nazionale regione xxx
+f24_code_inps_causale_VMCF,inps_causale,VMCF,Rimborsi visite mediche di controllo
+f24_code_inps_causale_VMCS,inps_causale,VMCS,Rimborsi visite mediche di controllo
+f24_code_inail_office_11100,inail_office,11100,ALESSANDRIA
+f24_code_inail_office_11200,inail_office,11200,ASTI
+f24_code_inail_office_11300,inail_office,11300,CUNEO
+f24_code_inail_office_11400,inail_office,11400,NOVARA
+f24_code_inail_office_11500,inail_office,11500,TORINO CENTRO
+f24_code_inail_office_11520,inail_office,11520,IVREA
+f24_code_inail_office_11540,inail_office,11540,MONCALIERI
+f24_code_inail_office_11542,inail_office,11542,RIVOLI
+f24_code_inail_office_11560,inail_office,11560,PINEROLO
+f24_code_inail_office_11570,inail_office,11570,TORINO SUD
+f24_code_inail_office_11580,inail_office,11580,TORINO NORD
+f24_code_inail_office_11600,inail_office,11600,VERCELLI
+f24_code_inail_office_11620,inail_office,11620,BIELLA
+f24_code_inail_office_11700,inail_office,11700,VERBANO-CUSIO-OSSOLA
+f24_code_inail_office_12100,inail_office,12100,AOSTA
+f24_code_inail_office_13100,inail_office,13100,BERGAMO
+f24_code_inail_office_13140,inail_office,13140,TREVIGLIO
+f24_code_inail_office_13200,inail_office,13200,BRESCIA
+f24_code_inail_office_13232,inail_office,13232,BRENO
+f24_code_inail_office_13240,inail_office,13240,PALAZZOLO SULL'OGLIO
+f24_code_inail_office_13300,inail_office,13300,COMO
+f24_code_inail_office_13320,inail_office,13320,LECCO
+f24_code_inail_office_13400,inail_office,13400,CREMONA
+f24_code_inail_office_13500,inail_office,13500,MANTOVA
+f24_code_inail_office_13600,inail_office,13600,MILANO NORD
+f24_code_inail_office_13609,inail_office,13609,RHO
+f24_code_inail_office_13620,inail_office,13620,LEGNANO
+f24_code_inail_office_13621,inail_office,13621,LODI
+f24_code_inail_office_13622,inail_office,13622,MONZA
+f24_code_inail_office_13623,inail_office,13623,SESTO S.GIOVANNI
+f24_code_inail_office_13640,inail_office,13640,MILANO SUD
+f24_code_inail_office_13670,inail_office,13670,MILANO EST
+f24_code_inail_office_13680,inail_office,13680,MILANO CENTRO
+f24_code_inail_office_13700,inail_office,13700,PAVIA
+f24_code_inail_office_13800,inail_office,13800,SONDRIO
+f24_code_inail_office_13900,inail_office,13900,VARESE
+f24_code_inail_office_13920,inail_office,13920,BUSTO ARSIZIO
+f24_code_inail_office_13921,inail_office,13921,GALLARATE
+f24_code_inail_office_14100,inail_office,14100,BOLZANO
+f24_code_inail_office_14110,inail_office,14110,BRESSANONE
+f24_code_inail_office_14120,inail_office,14120,MERANO
+f24_code_inail_office_14200,inail_office,14200,TRENTO
+f24_code_inail_office_14220,inail_office,14220,ROVERETO
+f24_code_inail_office_15100,inail_office,15100,BELLUNO
+f24_code_inail_office_15200,inail_office,15200,PADOVA
+f24_code_inail_office_15300,inail_office,15300,ROVIGO
+f24_code_inail_office_15400,inail_office,15400,TREVISO
+f24_code_inail_office_15401,inail_office,15401,CONEGLIANO
+f24_code_inail_office_15500,inail_office,15500,VENEZIA CENTRO STORIC
+f24_code_inail_office_15510,inail_office,15510,VENEZIA TERRAFERMA
+f24_code_inail_office_15600,inail_office,15600,VERONA
+f24_code_inail_office_15640,inail_office,15640,LEGNAGO
+f24_code_inail_office_15700,inail_office,15700,BASSANO D. GRAPPA
+f24_code_inail_office_15710,inail_office,15710,VICENZA
+f24_code_inail_office_16100,inail_office,16100,GORIZIA
+f24_code_inail_office_16120,inail_office,16120,MONFALCONE
+f24_code_inail_office_16200,inail_office,16200,TRIESTE
+f24_code_inail_office_16300,inail_office,16300,UDINE
+f24_code_inail_office_16321,inail_office,16321,TOLMEZZO
+f24_code_inail_office_16700,inail_office,16700,PORDENONE
+f24_code_inail_office_17100,inail_office,17100,GENOVA
+f24_code_inail_office_17160,inail_office,17160,CHIAVARI
+f24_code_inail_office_17200,inail_office,17200,IMPERIA
+f24_code_inail_office_17300,inail_office,17300,LA SPEZIA
+f24_code_inail_office_17400,inail_office,17400,SAVONA
+f24_code_inail_office_18100,inail_office,18100,BOLOGNA
+f24_code_inail_office_18160,inail_office,18160,IMOLA
+f24_code_inail_office_18200,inail_office,18200,FERRARA
+f24_code_inail_office_18300,inail_office,18300,FORLI'
+f24_code_inail_office_18320,inail_office,18320,RIMINI
+f24_code_inail_office_18330,inail_office,18330,CESENA
+f24_code_inail_office_18400,inail_office,18400,MODENA
+f24_code_inail_office_18500,inail_office,18500,PARMA
+f24_code_inail_office_18600,inail_office,18600,PIACENZA
+f24_code_inail_office_18700,inail_office,18700,RAVENNA
+f24_code_inail_office_18800,inail_office,18800,REGGIO EMILIA
+f24_code_inail_office_21100,inail_office,21100,AREZZO
+f24_code_inail_office_21200,inail_office,21200,CARRARA
+f24_code_inail_office_21300,inail_office,21300,FIRENZE
+f24_code_inail_office_21320,inail_office,21320,PRATO
+f24_code_inail_office_21330,inail_office,21330,EMPOLI
+f24_code_inail_office_21400,inail_office,21400,GROSSETO
+f24_code_inail_office_21500,inail_office,21500,LIVORNO
+f24_code_inail_office_21520,inail_office,21520,PIOMBINO
+f24_code_inail_office_21600,inail_office,21600,LUCCA
+f24_code_inail_office_21630,inail_office,21630,VIAREGGIO
+f24_code_inail_office_21700,inail_office,21700,PISA
+f24_code_inail_office_21730,inail_office,21730,PONTEDERA
+f24_code_inail_office_21800,inail_office,21800,PISTOIA
+f24_code_inail_office_21900,inail_office,21900,SIENA
+f24_code_inail_office_22100,inail_office,22100,PERUGIA
+f24_code_inail_office_22110,inail_office,22110,FOLIGNO
+f24_code_inail_office_22200,inail_office,22200,TERNI
+f24_code_inail_office_23100,inail_office,23100,ANCONA
+f24_code_inail_office_23130,inail_office,23130,JESI
+f24_code_inail_office_23200,inail_office,23200,ASCOLI PICENO
+f24_code_inail_office_23230,inail_office,23230,FERMO
+f24_code_inail_office_23300,inail_office,23300,MACERATA
+f24_code_inail_office_23400,inail_office,23400,PESARO
+f24_code_inail_office_23401,inail_office,23401,FANO
+f24_code_inail_office_24100,inail_office,24100,FROSINONE
+f24_code_inail_office_24110,inail_office,24110,CASSINO
+f24_code_inail_office_24200,inail_office,24200,LATINA
+f24_code_inail_office_24300,inail_office,24300,RIETI
+f24_code_inail_office_24400,inail_office,24400,ROMA CENTRO
+f24_code_inail_office_24401,inail_office,24401,ROMA AURELIO
+f24_code_inail_office_24441,inail_office,24441,ROMA TUSCOLANO
+f24_code_inail_office_24442,inail_office,24442,CIVITAVECCHIA
+f24_code_inail_office_24443,inail_office,24443,VELLETRI
+f24_code_inail_office_24460,inail_office,24460,TIVOLI
+f24_code_inail_office_24470,inail_office,24470,ROMA NOMENTANO
+f24_code_inail_office_24480,inail_office,24480,ROMA LAURENTINO
+f24_code_inail_office_24500,inail_office,24500,VITERBO
+f24_code_inail_office_24600,inail_office,24600,UFFICIO ASSICURATIVO
+f24_code_inail_office_31100,inail_office,31100,CHIETI
+f24_code_inail_office_31200,inail_office,31200,L'AQUILA
+f24_code_inail_office_31210,inail_office,31210,AVEZZANO
+f24_code_inail_office_31300,inail_office,31300,PESCARA
+f24_code_inail_office_31400,inail_office,31400,TERAMO
+f24_code_inail_office_32100,inail_office,32100,CAMPOBASSO
+f24_code_inail_office_32200,inail_office,32200,ISERNIA
+f24_code_inail_office_33100,inail_office,33100,AVELLINO
+f24_code_inail_office_33200,inail_office,33200,BENEVENTO
+f24_code_inail_office_33300,inail_office,33300,CASERTA
+f24_code_inail_office_33310,inail_office,33310,AVERSA
+f24_code_inail_office_33400,inail_office,33400,NAPOLI
+f24_code_inail_office_33420,inail_office,33420,CASTELL.DI STABIA
+f24_code_inail_office_33470,inail_office,33470,NOLA
+f24_code_inail_office_33500,inail_office,33500,SALERNO
+f24_code_inail_office_33530,inail_office,33530,BATTIPAGLIA
+f24_code_inail_office_34100,inail_office,34100,BARI
+f24_code_inail_office_34110,inail_office,34110,BARLETTA
+f24_code_inail_office_34140,inail_office,34140,MONOPOLI
+f24_code_inail_office_34141,inail_office,34141,ALTAMURA
+f24_code_inail_office_34200,inail_office,34200,BRINDISI
+f24_code_inail_office_34300,inail_office,34300,FOGGIA
+f24_code_inail_office_34400,inail_office,34400,LECCE
+f24_code_inail_office_34402,inail_office,34402,CASARANO
+f24_code_inail_office_34500,inail_office,34500,TARANTO
+f24_code_inail_office_35100,inail_office,35100,MATERA
+f24_code_inail_office_35200,inail_office,35200,POTENZA
+f24_code_inail_office_36100,inail_office,36100,CATANZARO
+f24_code_inail_office_36110,inail_office,36110,VIBO VALENTIA
+f24_code_inail_office_36200,inail_office,36200,COSENZA
+f24_code_inail_office_36300,inail_office,36300,REGGIO CALABRIA
+f24_code_inail_office_36400,inail_office,36400,CROTONE
+f24_code_inail_office_41100,inail_office,41100,AGRIGENTO
+f24_code_inail_office_41200,inail_office,41200,CALTANISSETTA
+f24_code_inail_office_41300,inail_office,41300,CATANIA
+f24_code_inail_office_41302,inail_office,41302,CALTAGIRONE
+f24_code_inail_office_41400,inail_office,41400,ENNA
+f24_code_inail_office_41500,inail_office,41500,MESSINA
+f24_code_inail_office_41520,inail_office,41520,MILAZZO
+f24_code_inail_office_41600,inail_office,41600,PALERMO DEL FANTE
+f24_code_inail_office_41640,inail_office,41640,PALERMO TITONE
+f24_code_inail_office_41700,inail_office,41700,RAGUSA
+f24_code_inail_office_41800,inail_office,41800,SIRACUSA
+f24_code_inail_office_41900,inail_office,41900,TRAPANI
+f24_code_inail_office_42100,inail_office,42100,CAGLIARI
+f24_code_inail_office_42130,inail_office,42130,CARBONIA
+f24_code_inail_office_42200,inail_office,42200,NUORO
+f24_code_inail_office_42300,inail_office,42300,SASSARI
+f24_code_inail_office_42400,inail_office,42400,ORISTANO
+f24_code_other_ente_0001,other_ente,0001,ENPALS
+f24_code_other_ente_0002,other_ente,0002,INPDAI
+f24_code_other_ente_0003,other_ente,0003,INPDAP
+f24_code_other_ente_0004,other_ente,0004,Fondi pensione Trentino Alto Adige
+f24_code_other_ente_0005,other_ente,0005,Consulenti del Lavoro
+f24_code_other_ente_0006,other_ente,0006,ENPACL
+f24_code_other_ente_0007,other_ente,0007,ENPAP
+f24_code_other_ente_0008,other_ente,0008,EPAP
+f24_code_other_ente_0009,other_ente,0009,EPPI
+f24_code_other_ente_0010,other_ente,0010,CNPR
+f24_code_other_ente_0011,other_ente,0011,INARCASSA
+f24_code_other_ente_0012,other_ente,0012,ENPAB
+f24_code_other_ente_0013,other_ente,0013,CASSA FORENSE
+f24_code_other_ente_0014,other_ente,0014,ENPAIA
+f24_code_other_ente_0015,other_ente,0015,CNPADC

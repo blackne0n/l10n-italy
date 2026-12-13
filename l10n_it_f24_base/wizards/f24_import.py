@@ -357,6 +357,9 @@ class F24Import(models.TransientModel):
                 f24.protocol_number = f24.protocol_number or doc["protocol"]
                 if f24.state == "draft":
                     f24.state = "sent"
+        if doc["kind"] == "quietanza" and not f24.create_move and not f24.move_id:
+            # No accounting entry to reconcile: the quietanza proves the payment
+            f24.state = "paid"
         self._post_document(f24, attachment, doc)
         return f24
 

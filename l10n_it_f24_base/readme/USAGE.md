@@ -3,12 +3,17 @@
 1. Accounting > Journal Entries > F24: create an F24 with a description
    (it becomes the file name: letters, digits, `-` and `_`, at most 26
    characters, as Desktop Telematico requires) and its lines, one tab per
-   section.
+   section. Sedi INPS and INAIL, causali INPS, regioni, comuni and other
+   social security bodies are picked from the tables of the Agenzia delle
+   Entrate (Accounting > Configuration > F24 Codes, where new codes are
+   added); a code missing there can be typed in the hidden "(manuale)"
+   column.
 2. Download the .f24 file, check and send it with Desktop Telematico (or
    F24 web), then press "Mark as Sent" and type the protocol: the file is
    frozen from then on.
 3. Confirm to create the accounting entry, posted at the payment date.
-   The F24 becomes paid when the bank statement reconciles it.
+   The F24 becomes paid when the bank statement reconciles it. Without
+   "Create Accounting Move", it becomes paid when its quietanza is imported.
 
 **F24 from documents**
 

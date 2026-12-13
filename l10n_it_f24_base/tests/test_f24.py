@@ -314,6 +314,33 @@ class TestF24(TransactionCase):
         self.assertEqual(at(1573, 9), "0001BO   ")
         self.assertEqual(at(1793, 23), f"{114163:015d}18012027")
 
+    def test_code_pickers(self):
+        f24 = self._all_sections()
+        lines = f24.f24line_ids
+        self.assertEqual(lines.inps_office_id.display_name, "8901 Biella")
+        self.assertEqual(lines.inps_causale_id.code, "C10")
+        self.assertEqual(lines.inail_office_id.code, "13900")
+        self.assertEqual(
+            lines.municipality_id.with_context(f24_municipality=True).display_name,
+            "BIELLA (BI) A859",
+        )
+        self.assertEqual(f24.other_ente_id.code, "0001")
+        # The form sends the codes picked; leading zeros are optional
+        Code = self.env["l10n_it.f24.code"]
+        picked = self._f24(
+            [
+                {
+                    "section": "inps",
+                    "inps_office_id": Code._find("inps_office", "100").id,
+                    "inps_causale_id": Code._find("inps_causale", "DM10").id,
+                    "debit": 1.0,
+                }
+            ]
+        )
+        self.assertEqual(picked._print_v_record()[498:506], "0100DM10")
+        picked.other_ente_id = Code._find("other_ente", "14")
+        self.assertEqual(picked.other_ente_code, "0014")
+
     def test_section_rows_and_credit_saldo(self):
         f24 = self._f24(
             [{"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": 1.0}]
@@ -491,6 +518,13 @@ class TestF24(TransactionCase):
         )
         with self.assertRaises(UserError):
             self._import(quietanza(cf="99999999999"))
+
+    def test_quietanza_pays_without_move(self):
+        no_move = self.F24.create(
+            {"payment_date": "2027-01-18", "amount": 1189.96, "create_move": False}
+        )
+        self.assertEqual(self._import(QUIETANZA), no_move)
+        self.assertEqual(no_move.state, "paid")
 
     def test_download_attachments(self):
         # Each import posts its PDF as doc0.pdf
