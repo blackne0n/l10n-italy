@@ -465,6 +465,9 @@ class F24Import(models.TransientModel):
                     return []
                 line["codice_tributo"] = tribute.id
             line["ref_year"] = int(line.get("ref_year") or 0)
+            for key in ("period_from", "period_to"):
+                if re.fullmatch(r"\d{6}", line.get(key) or ""):
+                    line[key] = f"{line[key][:2]}/{line[key][2:]}"
             result.append(line)
         return result
 

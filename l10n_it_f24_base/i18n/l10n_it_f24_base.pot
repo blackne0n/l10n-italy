@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0+e-20260723\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:31+0000\n"
-"PO-Revision-Date: 2026-12-13 14:31+0000\n"
+"POT-Creation-Date: 2026-12-13 14:35+0000\n"
+"PO-Revision-Date: 2026-12-13 14:35+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,6 +25,111 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid "%s: not an F24 document."
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__01
+msgid "01 Abruzzo"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__02
+msgid "02 Basilicata"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__03
+msgid "03 Bolzano"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__04
+msgid "04 Calabria"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__05
+msgid "05 Campania"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__06
+msgid "06 Emilia Romagna"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__07
+msgid "07 Friuli Venezia Giulia"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__08
+msgid "08 Lazio"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__09
+msgid "09 Liguria"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__10
+msgid "10 Lombardia"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__11
+msgid "11 Marche"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__12
+msgid "12 Molise"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__13
+msgid "13 Piemonte"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__14
+msgid "14 Puglia"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__15
+msgid "15 Sardegna"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__16
+msgid "16 Sicilia"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__17
+msgid "17 Toscana"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__18
+msgid "18 Trento"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__19
+msgid "19 Umbria"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__20
+msgid "20 Valle d'Aosta"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__region_code__21
+msgid "21 Veneto"
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -128,7 +233,7 @@ msgstr ""
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "Body / Municipality"
+msgid "C.C."
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -169,7 +274,22 @@ msgstr ""
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Codice Ente/Codice Comune"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Codice Posizione"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__region_code
+msgid "Codice Regione"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Codice Sede"
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -473,11 +593,6 @@ msgid "Fornitore Birth Province"
 msgstr ""
 
 #. module: l10n_it_f24_base
-#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "From (MMAAAA)"
-msgstr ""
-
-#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__has_message
 msgid "Has Message"
 msgstr ""
@@ -653,12 +768,6 @@ msgid "Last Updated on"
 msgstr ""
 
 #. module: l10n_it_f24_base
-#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_from
-#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_to
-msgid "MMAAAA"
-msgstr ""
-
-#. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Mark as Sent"
 msgstr ""
@@ -670,7 +779,7 @@ msgstr ""
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "Matricola INPS"
+msgid "Matricola INPS/Codice INPS/Filiale Azienda"
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -768,6 +877,11 @@ msgid "Number of messages with delivery error"
 msgstr ""
 
 #. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Numero di Riferimento"
+msgstr ""
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__office_code
 msgid "Office code required"
 msgstr ""
@@ -816,8 +930,18 @@ msgid "Period From"
 msgstr ""
 
 #. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Period From (mm/aaaa)"
+msgstr ""
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__period_to
 msgid "Period To"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Period To (mm/aaaa)"
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -842,7 +966,16 @@ msgid "Rateazione"
 msgstr ""
 
 #. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Rateazione/Mese Rif."
+msgstr ""
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__rateazione
+msgid "Rateazione/Regione/Prov./Mese Rif."
+msgstr ""
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__rateazione
 msgid "Rateazione/Regione/Provincia"
 msgstr ""
@@ -866,11 +999,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__ref_year
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode__ref_year
 msgid "Reference Year"
-msgstr ""
-
-#. module: l10n_it_f24_base
-#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "Region"
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -952,7 +1080,6 @@ msgstr ""
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__office_code
-#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Sede"
 msgstr ""
 
@@ -1068,11 +1195,6 @@ msgstr ""
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "To (MMAAAA)"
-msgstr ""
-
-#. module: l10n_it_f24_base
-#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_tree
 msgid "Total"
 msgstr ""
@@ -1144,6 +1266,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid "it cancels payment %s, which is not tracked here."
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_from
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_to
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "mm/aaaa"
 msgstr ""
 
 #. module: l10n_it_f24_base

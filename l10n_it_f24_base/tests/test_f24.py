@@ -191,7 +191,7 @@ class TestF24(TransactionCase):
                     "office_code": "8901",
                     "causale": "C10",
                     "reference": "12345ROMA",
-                    "period_from": "112026",
+                    "period_from": "11/2026",
                     "debit": 662.40,
                 },
                 {
@@ -295,6 +295,7 @@ class TestF24(TransactionCase):
         self.assertEqual(at(453, 46), f"{45814:015d}{10000:015d}P{35814:015d}")
         self.assertEqual(at(499, 37), "8901C10 12345ROMA        112026000000")
         self.assertEqual(at(813, 14), "1338020011" + "2025")
+        self.assertEqual(f24.regioni_line_ids.region_code, "13")
         self.assertEqual(at(1053, 11), "A859" + "0010" + "000")
         self.assertEqual(at(1371, 22), "13900" + "12345678" + "05" + "123456" + "P")
         self.assertEqual(at(1573, 9), "0001BO   ")
@@ -466,6 +467,7 @@ class TestF24(TransactionCase):
             ("sent", "intermediary", "27011812345678901", 1189.96, 4),
         )
         self.assertEqual(f24.description, "1001 C10 3802 3847")
+        self.assertEqual(f24.inps_line_ids.period_from, "12/2026")
         # Imported again: same F24, no second attachment
         self.assertEqual(self._import(QUIETANZA), f24)
         self.assertEqual(

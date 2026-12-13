@@ -28,6 +28,36 @@ SECTION_ROWS = {
     "inail": 3,
     "altro_previdence": 2,
 }
+# Codici regione of the Sezione Regioni (Agenzia delle Entrate, table T0)
+REGIONS = [
+    (f"{code:02d}", f"{code:02d} {name}")
+    for code, name in enumerate(
+        [
+            "Abruzzo",
+            "Basilicata",
+            "Bolzano",
+            "Calabria",
+            "Campania",
+            "Emilia Romagna",
+            "Friuli Venezia Giulia",
+            "Lazio",
+            "Liguria",
+            "Lombardia",
+            "Marche",
+            "Molise",
+            "Piemonte",
+            "Puglia",
+            "Sardegna",
+            "Sicilia",
+            "Toscana",
+            "Trento",
+            "Umbria",
+            "Valle d'Aosta",
+            "Veneto",
+        ],
+        start=1,
+    )
+]
 # Desktop Telematico accepts file names of 3 to 26 characters
 FILE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,26}$")
 
@@ -42,6 +72,11 @@ def _an(value, width):
 
 def _nu(value, width):
     return str(value or "").zfill(width)[:width]
+
+
+def _period(value):
+    """mm/aaaa, as typed, to the MMAAAA of the file."""
+    return _nu((value or "").replace("/", ""), 6)
 
 
 def _flag(value):
@@ -713,8 +748,8 @@ class F24(models.Model):
             lambda line: _nu(line.office_code, 4)
             + _an(line.causale, 4)
             + _an(line.reference, 17)
-            + _nu(line.period_from, 6)
-            + _nu(line.period_to, 6),
+            + _period(line.period_from)
+            + _period(line.period_to),
             "0" * 4 + " " * 21 + "0" * 12,
         )
         # Regioni (813): 4 rows of 44
@@ -763,8 +798,8 @@ class F24(models.Model):
             lambda line: _an(line.office_code, 5)
             + _an(line.causale, 4)
             + _nu(line.reference, 9)
-            + _nu(line.period_from, 6)
-            + _nu(line.period_to, 6),
+            + _period(line.period_from)
+            + _period(line.period_to),
             " " * 9 + "0" * 21,
         )
         # Filler (1743)
@@ -830,7 +865,7 @@ class F24Line(models.Model):
 
     codice_tributo = fields.Many2one(comodel_name="l10n_it.f24.tributecode")
     certification_number = fields.Char(size=16)
-    rateazione = fields.Char(string="Rateazione/Regione/Provincia", size=4)
+    rateazione = fields.Char(string="Rateazione/Regione/Prov./Mese Rif.", size=4)
     ref_year = fields.Integer(string="Reference Year")
     causale = fields.Char(
         size=4, help="INPS or other body: causale contributo. INAIL: causale."
@@ -849,10 +884,16 @@ class F24Line(models.Model):
         size=17,
         help="INPS: matricola. INAIL: codice ditta. Other body: codice posizione.",
     )
+    region_code = fields.Selection(
+        REGIONS,
+        string="Codice Regione",
+        compute="_compute_region_code",
+        inverse="_inverse_region_code",
+    )
     inail_check_code = fields.Char(string="INAIL c.c.", size=2)
     inail_reference_number = fields.Char(string="INAIL Reference Number", size=6)
-    period_from = fields.Char(size=6, help="MMAAAA")
-    period_to = fields.Char(size=6, help="MMAAAA")
+    period_from = fields.Char(size=7, help="mm/aaaa")
+    period_to = fields.Char(size=7, help="mm/aaaa")
     imu_ravvedimento = fields.Boolean(string="Ravv.")
     imu_property_changed = fields.Boolean(string="Immob. variati")
     imu_acconto = fields.Boolean(string="Acc.")
@@ -871,6 +912,17 @@ class F24Line(models.Model):
     def _compute_amount(self):
         for record in self:
             record.amount = (record.debit or 0.0) - (record.credit or 0.0)
+
+    @api.depends("ente_code")
+    def _compute_region_code(self):
+        regions = dict(REGIONS)
+        for record in self:
+            code = (record.ente_code or "").zfill(2)
+            record.region_code = code if code in regions else False
+
+    def _inverse_region_code(self):
+        for record in self:
+            record.ente_code = record.region_code
 
     @api.depends("codice_tributo")
     def _compute_section(self):
