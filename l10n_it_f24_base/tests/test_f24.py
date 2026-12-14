@@ -288,6 +288,13 @@ class TestF24(TransactionCase):
                 for line in f24.f24line_ids
             ),
         )
+        # a seventh Erario line has no row: refused, never left out
+        f24.f24line_ids = [
+            Command.create({"codice_tributo": self.code["1001"].id, "debit": 1.0})
+            for _i in range(6)
+        ]
+        with self.assertRaisesRegex(UserError, "holds 6"):
+            f24.action_print_f24_pdf()
 
     def test_file_name(self):
         f24 = self._f24(

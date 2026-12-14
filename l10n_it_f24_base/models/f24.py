@@ -530,8 +530,10 @@ class F24(models.Model):
 
     def action_print_f24_pdf(self):
         """This F24 on the Agenzia's form, made now: never attached, as the
-        importer would read it back as a delega."""
+        importer would read it back as a delega. Refused as the file is: a
+        section with more lines than the form's rows would lose some."""
         self.ensure_one()
+        self._check_f24_file()
         return self._download(f"{self.name.replace('/', '-')}.pdf", f24_pdf(self))
 
     def _download(self, name, data):
