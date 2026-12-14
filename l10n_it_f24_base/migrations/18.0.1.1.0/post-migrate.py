@@ -1,4 +1,5 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
+from odoo import SUPERUSER_ID, api
 from odoo.tools import SQL, sql
 
 TABLE = "l10n_it_f24_tributecode"
@@ -7,7 +8,8 @@ COLUMNS = ("debit_account_id", "credit_account_id")
 
 def migrate(cr, version):
     """Each default account, kept for every company it belongs to; amounts
-    in cents, as the entry has them."""
+    in cents, as the entry has them, and the totals of the F24s summed
+    again from them."""
     cr.execute(
         "UPDATE l10n_it_f24_line SET debit = round(debit, 2), credit = round(credit, 2)"
         " WHERE debit <> round(debit, 2) OR credit <> round(credit, 2)"
@@ -43,3 +45,9 @@ def migrate(cr, version):
                 SQL.identifier(old),
             )
         )
+    env = api.Environment(cr, SUPERUSER_ID, {})
+    F24 = env["l10n_it.f24"]
+    env.add_to_compute(
+        F24._fields["amount"], F24.search([("f24line_ids", "!=", False)])
+    )
+    env.flush_all()
