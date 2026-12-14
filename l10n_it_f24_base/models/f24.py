@@ -11,6 +11,7 @@ from odoo.tools import float_is_zero
 from odoo.tools.pdf import merge_pdf
 
 from ..wizards.f24_import import parse_f24_pdf
+from .f24_pdf import f24_pdf
 
 SECTIONS = [
     ("erario", "Erario"),
@@ -523,11 +524,19 @@ class F24(models.Model):
             )
         if not attachments:
             raise UserError(_("The selected F24s have no such PDF."))
+        return self._download(
+            f"F24-{kind or 'documenti'}.pdf", merge_pdf(attachments.mapped("raw"))
+        )
+
+    def action_print_f24_pdf(self):
+        """This F24 on the Agenzia's form, made now: never attached, as the
+        importer would read it back as a delega."""
+        self.ensure_one()
+        return self._download(f"{self.name.replace('/', '-')}.pdf", f24_pdf(self))
+
+    def _download(self, name, data):
         download = self.env["l10n_it.f24.download"].create(
-            {
-                "name": f"F24-{kind or 'documenti'}.pdf",
-                "file": base64.b64encode(merge_pdf(attachments.mapped("raw"))),
-            }
+            {"name": name, "file": base64.b64encode(data)}
         )
         return {
             "type": "ir.actions.act_url",

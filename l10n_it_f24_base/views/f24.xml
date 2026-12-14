@@ -115,6 +115,12 @@
                         invisible="sent_by != 'company' or state == 'draft'"
                     />
                     <button
+                        name="action_print_f24_pdf"
+                        string="Print F24"
+                        type="object"
+                        help="This F24 on the Agenzia's form (Modello F24), as a PDF."
+                    />
+                    <button
                         name="action_reset_to_draft"
                         string="Reset to Draft"
                         type="object"
