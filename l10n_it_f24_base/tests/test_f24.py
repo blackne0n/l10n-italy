@@ -1133,6 +1133,44 @@ class TestF24(TransactionCase):
             .with_user(clerk)
             .search([("f24_id", "=", theirs.id)])
         )
+        # its own bank and default accounts, whatever the active company
+        bank = self.env["res.partner.bank"].create(
+            {
+                "partner_id": other.partner_id.id,
+                "acc_number": "IT60X0542811101000000123456",
+                "l10n_it_is_f24_payment": True,
+            }
+        )
+        ours, account = (
+            self.env["account.account"].create(
+                {
+                    "code": f"F24{company.id}",
+                    "name": "Erario c/ritenute",
+                    "account_type": "liability_current",
+                    "company_ids": [Command.set(company.ids)],
+                }
+            )
+            for company in (self.company, other)
+        )
+        code = self.code["1001"]
+        code.debit_account_id = ours
+        code.with_company(other).debit_account_id = account
+        self.assertEqual(code.debit_account_id, ours)
+        f24 = self.F24.create(
+            {
+                "description": "Other company",
+                "company_id": other.id,
+                "f24line_ids": [
+                    Command.create(
+                        {"codice_tributo": code.id, "ref_year": 2026, "debit": 10.0}
+                    )
+                ],
+            }
+        )
+        self.assertEqual(f24.bank_account_id, bank)
+        self.assertEqual(f24._prepare_f24_move_lines()[0][2]["account_id"], account.id)
+        f24.company_id = self.company
+        self.assertNotEqual(f24.bank_account_id, bank)
 
     def test_download_pdfs(self):
         paid, to_pay = self._import(QUIETANZA), self._import(DELEGA)

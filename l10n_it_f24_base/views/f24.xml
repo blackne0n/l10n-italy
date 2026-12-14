@@ -170,6 +170,7 @@
                             <field
                                 name="company_id"
                                 groups="base.group_multi_company"
+                                readonly="state != 'draft'"
                             />
                             <field
                                 name="create_move"
