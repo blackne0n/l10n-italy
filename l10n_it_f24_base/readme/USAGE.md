@@ -40,6 +40,13 @@ without lines has no entry, so its quietanza pays it. An annullamento adds
 a note and an activity: the F24 stays as it is, as a payment is cancelled
 before its debit.
 
+**Several companies**
+
+Each user sees the F24s of the companies they work in. An F24 takes the F24
+bank account of its company, and its company cannot change once it leaves
+draft. A tax code's default accounts are set for each company (in that
+company): the entry of an F24 uses those of its own company.
+
 **Downloading documents**
 
 Select F24s in the list (e.g. filtered by payment date) and use Actions >

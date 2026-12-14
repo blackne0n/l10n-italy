@@ -100,6 +100,7 @@ class F24(models.Model):
     _description = "F24"
     _order = "payment_date desc, id desc"
     _inherit = ["mail.thread", "mail.activity.mixin"]
+    _check_company_auto = True
     _rec_names_search = ["name", "description", "protocol_number"]
 
     name = fields.Char(
@@ -161,13 +162,11 @@ class F24(models.Model):
     bank_account_id = fields.Many2one(
         "res.partner.bank",
         tracking=True,
-        default=lambda self: self.env["res.partner.bank"].search(
-            [
-                ("partner_id", "=", self.env.company.partner_id.id),
-                ("l10n_it_is_f24_payment", "=", True),
-            ],
-            limit=1,
-        ),
+        check_company=True,
+        compute="_compute_bank_account_id",
+        store=True,
+        readonly=False,
+        precompute=True,
     )
 
     attach_id = fields.Many2one(
@@ -176,7 +175,11 @@ class F24(models.Model):
 
     create_move = fields.Boolean(string="Create Accounting Move", default=True)
     move_id = fields.Many2one(
-        "account.move", string="Related Move", tracking=True, copy=False
+        "account.move",
+        string="Related Move",
+        tracking=True,
+        copy=False,
+        check_company=True,
     )
 
     residual = fields.Float(
@@ -254,6 +257,19 @@ class F24(models.Model):
     def write(self, vals):
         self._drop_amount_with_lines(vals)
         return super().write(vals)
+
+    @api.depends("company_id")
+    def _compute_bank_account_id(self):
+        """The F24 account of its company, unless it has one of that company."""
+        for record in self:
+            if record.bank_account_id.partner_id != record.company_id.partner_id:
+                record.bank_account_id = self.env["res.partner.bank"].search(
+                    [
+                        ("partner_id", "=", record.company_id.partner_id.id),
+                        ("l10n_it_is_f24_payment", "=", True),
+                    ],
+                    limit=1,
+                )
 
     @api.depends("name", "description")
     def _compute_display_name(self):
@@ -463,7 +479,10 @@ class F24(models.Model):
             # Debito (owed): debit the liability account (reduces payable)
             if debito > 0:
                 debit_account = (
-                    line.debit_account_id or line.codice_tributo.debit_account_id
+                    line.debit_account_id
+                    or line.codice_tributo.with_company(
+                        self.company_id
+                    ).debit_account_id
                 )
                 if not debit_account:
                     raise ValidationError(
@@ -487,7 +506,10 @@ class F24(models.Model):
             # Credito (compensation): credit the tax credit asset account
             if credito > 0:
                 credit_account = (
-                    line.credit_account_id or line.codice_tributo.credit_account_id
+                    line.credit_account_id
+                    or line.codice_tributo.with_company(
+                        self.company_id
+                    ).credit_account_id
                 )
                 if not credit_account:
                     raise ValidationError(
@@ -1213,11 +1235,18 @@ class F24TributeCode(models.Model):
     act_code = fields.Boolean(string="ACT code required")
     max_ref_year = fields.Integer(string="Max reference year", default=0)
 
+    # an account belongs to its companies: one default each
     debit_account_id = fields.Many2one(
-        "account.account", string="Default Debit Account"
+        "account.account",
+        string="Default Debit Account",
+        company_dependent=True,
+        check_company=True,
     )
     credit_account_id = fields.Many2one(
-        "account.account", string="Default Credit Account"
+        "account.account",
+        string="Default Credit Account",
+        company_dependent=True,
+        check_company=True,
     )
 
     @api.depends("code", "description")
