@@ -14,7 +14,9 @@ from odoo.tools import file_open
 from odoo.tools.pdf import PdfFileReader, PdfFileWriter
 
 FORM = "l10n_it_f24_base/data/modello_f24.pdf"
-FONT, SIZE = "Helvetica", 8
+# Monospace capitals, as the Agenzia's own F24s and the payroll and accounting
+# programs print them: at 12 points a character is 7.2 wide, one cell
+FONT, SIZE = "Courier-Bold", 12
 ROW = 12.0
 LIFT = 3.3  # baseline over a row's bottom
 DEBIT, CREDIT = 401.4, 487.8  # right edges of the amount columns
@@ -89,13 +91,23 @@ class Writer:
         self.pdf = pdf
         pdf.setFont(FONT, SIZE)
 
+    def _draw(self, draw, x, room, bottom, value):
+        """In capitals, smaller if wider than its room in the box."""
+        text = str(value).upper()
+        width = self.pdf.stringWidth(text, FONT, SIZE)
+        self.pdf.setFont(FONT, min(SIZE, SIZE * room / width))
+        draw(x, bottom + LIFT, text)
+        self.pdf.setFont(FONT, SIZE)
+
     def centre(self, x0, x1, bottom, value):
         if value not in (None, False, ""):
-            self.pdf.drawCentredString((x0 + x1) / 2, bottom + LIFT, str(value))
+            self._draw(
+                self.pdf.drawCentredString, (x0 + x1) / 2, x1 - x0, bottom, value
+            )
 
-    def left(self, x, bottom, value):
+    def left(self, x, right, bottom, value):
         if value:
-            self.pdf.drawString(x, bottom + LIFT, str(value))
+            self._draw(self.pdf.drawString, x, right - x - 1, bottom, value)
 
     def cells(self, x0, pitch, bottom, value):
         for i, char in enumerate(str(value or "")):
@@ -122,6 +134,8 @@ def _value(line, name):
         return line.codice_tributo.code
     if name == "year":
         return line.ref_year or ""
+    if name == "rateazione":  # four digits, as the file has it
+        return line.rateazione.zfill(4) if line.rateazione else ""
     value = line[name]
     if isinstance(value, bool):
         return "X" if value else ""
@@ -138,19 +152,23 @@ def f24_pdf(f24):
     w = Writer(pdf)
     partner = f24.company_id.partner_id
     cf = str(codicefiscale.compact(partner.l10n_it_codice_fiscale or ""))
-    w.left(338, 783.0, f24.bank_account_id.bank_id.name)  # delega irrevocabile a
+    w.left(338, 574.0, 783.0, f24.bank_account_id.bank_id.name)  # delega irrevocabile a
     w.cells(113.4, 14.4, 722.6, cf)
     if partner.is_company:
-        w.left(116, 698.5, partner.name)
+        w.left(116, 408.6, 698.5, partner.name)
     else:
         surname, name = f24._person_names()
-        w.left(116, 698.5, surname)
-        w.left(418, 698.5, name)
+        w.left(116, 408.6, 698.5, surname)
+        w.left(418, 567.0, 698.5, name)
         birth = codicefiscale.get_birth_date(cf)
         w.cells(113.4, 14.4, 674.6, birth.strftime("%d%m%Y"))
         w.centre(243.1, 257.5, 674.6, codicefiscale.get_gender(cf))
-        w.left(274, 674.6, f24.fornitore_birth_place)
+        w.left(274, 530.1, 674.6, f24.fornitore_birth_place)
         w.centre(538.0, 566.8, 674.6, f24.fornitore_birth_province)
+    # domicilio fiscale: the taxpayer's address
+    w.left(116, 322.2, 650.6, partner.city)
+    w.cells(329.4, 14.4, 650.6, partner.state_id.code)
+    w.left(368, 567.0, 650.6, partner.street)
     for section, (top, rows, columns) in SECTIONS.items():
         lines = f24.f24line_ids.filtered(lambda line, s=section: line.section == s)
         for row, line in enumerate(lines[:rows]):
