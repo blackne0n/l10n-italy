@@ -27,7 +27,17 @@ PROTOCOL = "26121400000000001"
 OK = Result("ok", (), "7.5.1 del 11/12/2026", True)
 KO = Result(
     "ko",
-    (Diagnostic("error", "E004", "V", "V_E1_C4", "0000", "importo errato"),),
+    (
+        Diagnostic("warning", "W001", "M", "DT_VERSAMENTO", "18012027", "data"),
+        Diagnostic(
+            "error",
+            "E002",
+            "V",
+            "E_R1_C3",
+            "    ",
+            "rateazione/mese di riferimento: formato 00MM",
+        ),
+    ),
     "7.5.1 del 11/12/2026",
     True,
 )
@@ -196,8 +206,17 @@ class TestFisconline(Common, TransactionCase):
             self.f24.action_fisconline_check()["params"]["type"], "success"
         )
         with patch(f"{MODULE}.f24.check", return_value=KO):
-            with self.assertRaisesRegex(UserError, "E004 V V_E1_C4"):
+            with self.assertRaises(UserError) as raised:
                 self.f24.action_fisconline_check()
+        report = raised.exception.args[0].splitlines()[1:]
+        self.assertEqual(
+            report,
+            [
+                "Erario, row 1 (1001): rateazione/mese di riferimento: "
+                "formato 00MM [E002]",
+                "Payment: data (in the file: DT_VERSAMENTO '18012027') [W001]",
+            ],
+        )
 
     def test_no_pyf24(self):
         with patch(f"{MODULE}.fetch", None):
@@ -422,6 +441,15 @@ class TestFisconline(Common, TransactionCase):
             data, file_pin="TESTPIN000", plugin=plugin, macro=macro, config=config
         )
         self.assertTrue(fcf.startswith(f24_send.HEADER))
+        # a 1919 without its month: what the checker says must point at it
+        code = self.env["l10n_it.f24.tributecode"].search(
+            [("code", "=", "1919")], limit=1
+        )
+        self.f24.f24line_ids.write({"codice_tributo": code.id, "rateazione": False})
+        with patch(f"{MODULE}.f24.check", f24.api.check):
+            with patch(f"{MODULE}.sogei_files", return_value=(plugin, None, None)):
+                with self.assertRaisesRegex(UserError, r"Erario, row 1 \(1919\): "):
+                    self.f24.action_fisconline_check()
 
     def test_quietanze(self):
         """Through the F24 importer: the sent F24 is matched by protocol and

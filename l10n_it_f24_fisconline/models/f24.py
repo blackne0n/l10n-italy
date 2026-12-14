@@ -10,6 +10,7 @@ every database of the host); the "sending" state committed before the upload
 blocks a second send from Odoo as well."""
 
 import logging
+import re
 import subprocess
 import threading
 import time
@@ -21,6 +22,7 @@ from stdnum.it import codicefiscale
 from odoo import Command, _, api, fields, models, modules
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.l10n_it_f24_base.models.f24 import SECTIONS
 from odoo.addons.l10n_it_f24_base.wizards.f24_import import parse_f24_pdf
 
 from ..portal import LoginRefused, Portal, PortalError
@@ -43,6 +45,9 @@ QUIETANZA_LAG = 5  # days after the payment date before the Cassetto shows it
 # Before the upload, nothing was filed: pyF24 maps every upload failure
 # that could have reached the Agenzia to OutcomeUnknown
 NOT_SENT = (ValueError, RuntimeError, OSError, ImportError, subprocess.SubprocessError)
+# Record V's row fields, as pyF24 names them: section letter, row, column
+ROW_FIELD = re.compile(r"([EIRLNM])_R(\d+)_C\d+$")
+SECTION_LETTERS = dict(zip("EIRLNM", (key for key, _label in SECTIONS), strict=True))
 
 
 def sogei_files(send=False):
@@ -102,8 +107,8 @@ class F24(models.Model):
         self.ensure_one()
         _data, result = self._fisconline_check()
         report = "\n".join(
-            f"{d.code or d.severity} {d.record} {d.field} {d.value!r}: {d.message}"
-            for d in result.diagnostics
+            self._fisconline_diagnostic(d)
+            for d in result.errors + result.unsupported + result.warnings
         )
         if not result.ok:
             raise UserError(
@@ -129,6 +134,33 @@ class F24(models.Model):
                 "sticky": bool(report),
             },
         }
+
+    def _fisconline_diagnostic(self, d):
+        """A checker line as the paper form reads: where (section, row and
+        code of this F24's line), what is wrong, what the file holds, then
+        SOGEI's code."""
+        match = d.record == "V" and ROW_FIELD.match(d.field)
+        if match:
+            section, row = SECTION_LETTERS[match[1]], int(match[2])
+            # in the order _print_v_record writes them
+            lines = self.f24line_ids.filtered(lambda line: line.section == section)
+            line = lines[row - 1 : row]
+            code = line.codice_tributo.code or line.causale
+            where = _("%(section)s, row %(row)s") % {
+                "section": dict(SECTIONS)[section],
+                "row": row,
+            }
+            where += f" ({code})" if code else ""
+            field = ""
+        else:
+            where = {"A": _("File"), "M": _("Payment"), "Z": _("File")}.get(
+                d.record, d.record or _("File")
+            )
+            field = d.field
+        value = d.value.strip()
+        held = " ".join(filter(None, [field, value and f"'{value}'"]))
+        held = _(" (in the file: %s)") % held if held else ""
+        return f"{where}: {d.message}{held} [{d.code or d.severity}]"
 
     def _fisconline_page(self, mode):
         self.ensure_one()
