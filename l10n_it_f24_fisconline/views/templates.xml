@@ -173,9 +173,9 @@
                                 required="required"
                             />
                             <label class="form-check-label" for="confirm">
-                                Send it: the bank account above is debited
-                                EUR <t t-out="'%.2f' % f24.amount" /> on
-                                <t t-out="f24.payment_date" />.
+                                Send it: on <t t-out="f24.payment_date" /> the
+                                bank account above is debited
+                                EUR <t t-out="'%.2f' % f24.amount" />.
                             </label>
                         </div>
                     </t>
