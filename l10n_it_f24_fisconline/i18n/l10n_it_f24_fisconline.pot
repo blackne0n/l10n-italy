@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0+e-20260723\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:29+0000\n"
-"PO-Revision-Date: 2026-12-14 13:29+0000\n"
+"POT-Creation-Date: 2026-12-14 14:45+0000\n"
+"PO-Revision-Date: 2026-12-14 14:45+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -493,11 +493,6 @@ msgid "Sent File"
 msgstr ""
 
 #. module: l10n_it_f24_fisconline
-#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_date
-msgid "Sent On"
-msgstr ""
-
-#. module: l10n_it_f24_fisconline
 #. odoo-python
 #: code:addons/l10n_it_f24_fisconline/models/f24.py:0
 msgid "Sent to the Agenzia delle Entrate as %(file)s: protocol %(protocol)s."
@@ -603,6 +598,11 @@ msgstr ""
 msgid ""
 "Upload of %(file)s: outcome unknown (%(error)s). It may have arrived: wait "
 "for the receipt check, or search the receipts, before sending again."
+msgstr ""
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_date
+msgid "Uploaded On"
 msgstr ""
 
 #. module: l10n_it_f24_fisconline

@@ -93,7 +93,7 @@ class F24(models.Model):
         copy=False,
         help="Name of the .fcf uploaded, as the receipt shows it.",
     )
-    fisconline_date = fields.Date(string="Sent On", readonly=True, copy=False)
+    fisconline_date = fields.Date(string="Uploaded On", readonly=True, copy=False)
 
     def _fisconline_check(self, plugin=None):
         """The F24 file and SOGEI's checker's verdict on it (pyF24's port)."""
