@@ -115,6 +115,7 @@ class ResCompany(models.Model):
             % error,
             user_id=user.id,
         )
+        self.env["l10n_it.f24"]._fisconline_commit()  # the button's error follows
 
     def _fisconline_forget_login(self, reason=False):
         self.sudo().write(
