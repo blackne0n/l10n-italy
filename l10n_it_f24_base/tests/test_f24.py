@@ -589,6 +589,15 @@ class TestF24(TransactionCase):
         no_move.action_reset_to_draft()
         self.assertEqual(no_move.state, "draft")
 
+    def test_quietanza_then_confirm_without_move(self):
+        """Created from its quietanza, the entry still to come; then confirmed
+        without one: nothing would reconcile, so the quietanza pays it."""
+        f24 = self._import(QUIETANZA)
+        self.assertEqual(f24.state, "sent")
+        f24.create_move = False
+        f24.action_confirm()
+        self.assertEqual(f24.state, "paid")
+
     def test_code_pickers_form(self):
         Code = self.env["l10n_it.f24.code"]
         form = Form(self.F24)
