@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:19+0000\n"
+"POT-Creation-Date: 2026-12-14 14:45+0000\n"
 "PO-Revision-Date: 2026-12-12 16:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -642,6 +642,11 @@ msgid "F24 clearing"
 msgstr "Transitorio F24"
 
 #. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "F24 or Protocol"
+msgstr "F24 o protocollo"
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_download__file
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_tributecode_update__file
 msgid "File"
@@ -940,6 +945,11 @@ msgid "Modalità di utilizzo, as in the Agenzia delle Entrate table."
 msgstr "Modalità di utilizzo, come nella tabella dell'Agenzia delle Entrate."
 
 #. module: l10n_it_f24_base
+#: model:ir.actions.server,name:l10n_it_f24_base.action_l10n_it_f24_print
+msgid "Modello F24"
+msgstr "Modello F24"
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_code__kind__municipality
 msgid "Municipality"
 msgstr "Comune"
@@ -1087,11 +1097,6 @@ msgstr "Periodo al"
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Period To (mm/aaaa)"
 msgstr "Periodo a mm/aaaa"
-
-#. module: l10n_it_f24_base
-#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "Print F24"
-msgstr "Stampa F24"
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__protocol_number
@@ -1257,6 +1262,17 @@ msgstr "Inviato da"
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Sent Month"
+msgstr "Mese di invio"
+
+#. module: l10n_it_f24_base
+#: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__sent_date
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
+msgid "Sent On"
+msgstr "Inviato il"
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_search
 msgid "Sent by Intermediary"
 msgstr "Inviato dall'intermediario"
 
@@ -1352,6 +1368,13 @@ msgstr ""
 "Per creare la registrazione contabile l'azienda deve avere un registro F24."
 
 #. module: l10n_it_f24_base
+#: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24__sent_date
+msgid "The day its protocol was given: the protocol starts with it (YYMMDD)."
+msgstr ""
+"Il giorno in cui è stato dato il protocollo: il protocollo inizia con esso "
+"(AAMMGG)."
+
+#. module: l10n_it_f24_base
 #. odoo-python
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid ""
@@ -1398,11 +1421,6 @@ msgstr "Questo codice F24 esiste già."
 #: code:addons/l10n_it_f24_base/models/f24.py:0
 msgid "This F24 is sent by the intermediary: no file."
 msgstr "Questo F24 è inviato dall'intermediario: nessun file."
-
-#. module: l10n_it_f24_base
-#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
-msgid "This F24 on the Agenzia's form (Modello F24), as a PDF."
-msgstr "Questo F24 sul modello dell'Agenzia (Modello F24), in PDF."
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form

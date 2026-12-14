@@ -256,9 +256,16 @@ class TestF24(TransactionCase):
     def test_print_pdf(self):
         """On the Agenzia's form, and read back by the importer as a delega
         with this F24's lines: each value sits in the column it reads. Never
-        attached."""
+        attached. From the Print menu; its protocol on top, as the Agenzia
+        prints it, read back too."""
         f24 = self._all_sections()
-        url = f24.action_print_f24_pdf()["url"]
+        f24.protocol_number = "27011812345678901"
+        self.assertEqual(f24.sent_date, datetime.date(2027, 1, 18))
+        printing = self.env.ref("l10n_it_f24_base.action_l10n_it_f24_print")
+        self.assertEqual(printing.binding_type, "report")
+        url = printing.with_context(
+            active_model=f24._name, active_id=f24.id, active_ids=f24.ids
+        ).run()["url"]
         download = self.env["l10n_it.f24.download"].browse(int(url.split("/")[4]))
         self.assertEqual(download.name, f"{f24.name.replace('/', '-')}.pdf")
         doc = parse_f24_pdf(base64.b64decode(download.file))
@@ -266,6 +273,15 @@ class TestF24(TransactionCase):
             (doc["kind"], doc["vat"], doc["payment_date"], doc["amount"]),
             ("delega", CF, datetime.date(2027, 1, 18), round(f24.amount, 2)),
         )
+        self.assertEqual(doc["protocol"], "27011812345678901")
+        # several F24s: one PDF, a page each
+        both = f24 | self._all_sections()
+        url = both.action_print_f24_pdf()["url"]
+        download = self.env["l10n_it.f24.download"].browse(int(url.split("/")[4]))
+        pdf = PdfFileReader(io.BytesIO(base64.b64decode(download.file)))
+        self.assertEqual((download.name, len(pdf.pages)), ("F24.pdf", 2))
+        f24.protocol_number = "not a protocol"
+        self.assertFalse(f24.sent_date)
         self.assertIsNone(doc["lines"])  # the importer skips "altri enti"
         self.assertFalse(
             self.env["ir.attachment"].search(

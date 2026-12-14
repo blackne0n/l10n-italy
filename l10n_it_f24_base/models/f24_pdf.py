@@ -150,6 +150,10 @@ def f24_pdf(f24):
     overlay = io.BytesIO()
     pdf = canvas.Canvas(overlay, pagesize=(595.276, 841.89))
     w = Writer(pdf)
+    if f24.protocol_number:  # above the form, where the Agenzia's own copies have it
+        pdf.setFont("Times-Bold", 11)
+        pdf.drawString(20, 822.8, f"Protocollo {f24.protocol_number}")
+        pdf.setFont(FONT, SIZE)
     partner = f24.company_id.partner_id
     cf = str(codicefiscale.compact(partner.l10n_it_codice_fiscale or ""))
     w.left(338, 574.0, 783.0, f24.bank_account_id.bank_id.name)  # delega irrevocabile a
