@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <!-- With each saved login asked for it: receipts and quietanze; then reminders -->
+    <record id="cron_quietanze" model="ir.cron">
+        <field name="name">F24: receipts and quietanze from Fisconline</field>
+        <field name="model_id" ref="l10n_it_f24_base.model_l10n_it_f24" />
+        <field name="state">code</field>
+        <field name="code">model._cron_fisconline()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field
+            name="nextcall"
+            eval="(DateTime.now().replace(hour=3, minute=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"
+        />
+    </record>
+</odoo>

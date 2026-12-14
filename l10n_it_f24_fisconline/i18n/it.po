@@ -1,0 +1,803 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_it_f24_fisconline
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-14 16:32+0000\n"
+"PO-Revision-Date: 2026-12-14 13:22+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid " (in the file: %s)"
+msgstr " (nel file: %s)"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "%(now)s: %(receipts)s receipts awaited, %(done)s quietanze imported"
+msgstr "%(now)s: %(receipts)s ricevute attese, %(done)s quietanze importate"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "%(section)s, row %(row)s"
+msgstr "%(section)s, riga %(row)s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "%s payments refused"
+msgstr "%s pagamenti rifiutati"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "%s: the Cassetto gave another document."
+msgstr "%s: il Cassetto ha restituito un altro documento."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+",\n"
+"                        payment date"
+msgstr ", data di pagamento"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+", encrypted with this server's key: Check Receipt and\n"
+"                        this import run with it.\n"
+"                        Nightly import of receipts and quietanze:"
+msgstr ""
+", cifrato con la chiave di questo server: Controlla ricevuta e questa "
+"importazione lo usano. Importazione notturna di ricevute e quietanze:"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+":\n"
+"                        EUR"
+msgstr ": EUR"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields.selection,name:l10n_it_f24_fisconline.selection__l10n_it_f24__fisconline_state__accepted
+msgid "Accepted"
+msgstr "Accettato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Already sent earlier, protocol %(protocol)s: nothing sent now."
+msgstr ""
+"Già inviato in precedenza, protocollo %(protocol)s: ora non è stato inviato "
+"nulla."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Another import of the quietanze is running."
+msgstr "Un'altra importazione delle quietanze è in corso."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Back to the F24s"
+msgstr "Torna agli F24"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Cancel"
+msgstr "Annulla"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Cassetto fiscale: %s"
+msgstr "Cassetto fiscale: %s"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.view_l10n_it_f24_form
+msgid "Check File"
+msgstr "Controlla file"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.view_l10n_it_f24_form
+msgid "Check Receipt"
+msgstr "Controlla ricevuta"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.view_l10n_it_f24_form
+msgid ""
+"Check the F24 file with SOGEI's checker (pyF24), as Desktop Telematico does."
+msgstr ""
+"Controlla il file F24 con il controllo SOGEI (pyF24), come fa Desktop "
+"Telematico."
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,summary:l10n_it_f24_fisconline.activity_receipt
+msgid "Check the F24 receipt"
+msgstr "Controlla la ricevuta F24"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Check the receipt"
+msgstr "Controlla la ricevuta"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model,name:l10n_it_f24_fisconline.model_res_company
+msgid "Companies"
+msgstr "Aziende"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,help:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_nightly
+msgid ""
+"Every night, with the saved login: the receipts awaited and the new "
+"quietanze."
+msgstr ""
+"Ogni notte, con l'accesso salvato: le ricevute attese e le nuove quietanze."
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model,name:l10n_it_f24_fisconline.model_l10n_it_f24
+msgid "F24"
+msgstr "F24"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "F24 - Fisconline"
+msgstr "F24 - Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.actions.act_url,name:l10n_it_f24_fisconline.action_quietanze
+#: model:ir.ui.menu,name:l10n_it_f24_fisconline.menu_quietanze
+msgid "F24 Fisconline"
+msgstr "F24 Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,name:l10n_it_f24_fisconline.activity_quietanza
+msgid "F24 Quietanza"
+msgstr "Quietanza F24"
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,name:l10n_it_f24_fisconline.activity_receipt
+msgid "F24 Receipt"
+msgstr "Ricevuta F24"
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,name:l10n_it_f24_fisconline.activity_rejected
+msgid "F24 Rejected"
+msgstr "F24 scartato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "F24 checked"
+msgstr "F24 controllato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "F24 rejected: %s"
+msgstr "F24 scartato: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "F24: %s payments refused, see the receipt"
+msgstr "F24: %s pagamenti rifiutati, vedi la ricevuta"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.actions.server,name:l10n_it_f24_fisconline.cron_quietanze_ir_actions_server
+msgid "F24: receipts and quietanze from Fisconline"
+msgstr "F24: ricevute e quietanze da Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "File"
+msgstr "File"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_state
+msgid "Fisconline"
+msgstr "Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_saved
+msgid "Fisconline Login Saved"
+msgstr "Accesso Fisconline salvato il"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_saved_uid
+msgid "Fisconline Login Saved By"
+msgstr "Accesso Fisconline salvato da"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_nightly
+msgid "Fisconline Nightly Import"
+msgstr "Importazione notturna Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_user
+msgid "Fisconline User"
+msgstr "Utente Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/company.py:0
+msgid "Fisconline login refused: save it again"
+msgstr "Accesso Fisconline rifiutato: salvalo di nuovo"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Fisconline of"
+msgstr "Fisconline di"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Fisconline user (tax code)"
+msgstr "Utente Fisconline (codice fiscale)"
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,summary:l10n_it_f24_fisconline.activity_rejected
+msgid "Fix the F24 and send it again"
+msgstr "Correggi l'F24 e invialo di nuovo"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Forget the login"
+msgstr "Dimentica l'accesso"
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,summary:l10n_it_f24_fisconline.activity_quietanza
+msgid "Import the F24 quietanza"
+msgstr "Importa la quietanza F24"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Import the quietanze"
+msgstr "Importa le quietanze"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_secret
+msgid "L10N It F24 Fisconline Secret"
+msgstr "Accesso Fisconline cifrato"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_log
+msgid "Last Nightly Import"
+msgstr "Ultima importazione notturna"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Last night:"
+msgstr "Ultima importazione notturna:"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Login"
+msgstr "Accesso"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,help:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_file
+msgid "Name of the .fcf uploaded, as the receipt shows it."
+msgstr "Nome del file .fcf inviato, come lo riporta la ricevuta."
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields.selection,name:l10n_it_f24_fisconline.selection__l10n_it_f24__fisconline_state__lost
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.view_l10n_it_f24_form
+msgid "Never Arrived"
+msgstr "Mai arrivato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/company.py:0
+msgid ""
+"No key to save the login with: add %s to the server's odoo.conf (see the "
+"module's configuration)."
+msgstr ""
+"Nessuna chiave con cui salvare l'accesso: aggiungi %s all'odoo.conf del "
+"server (vedi la configurazione del modulo)."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/controllers/main.py:0
+msgid "No key to save the login with: add %s to the server's odoo.conf."
+msgstr ""
+"Nessuna chiave con cui salvare l'accesso: aggiungi %s all'odoo.conf del "
+"server."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "No receipt in %s minutes: check it again later."
+msgstr "Nessuna ricevuta in %s minuti: ricontrolla più tardi."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "No receipt is awaited for this F24."
+msgstr "Per questo F24 non si attende alcuna ricevuta."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Not logged in to Fisconline: %s"
+msgstr "Accesso a Fisconline non riuscito: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Nothing was sent: %s"
+msgstr "Non è stato inviato nulla: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Nothing was sent: the user, password and PINs are all needed."
+msgstr "Non è stato inviato nulla: servono utente, password e PIN."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Only a draft F24 sent by us can be sent."
+msgstr "Si può inviare solo un F24 in bozza che inviamo noi."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Only an accounting manager can allow a second send."
+msgstr "Solo un responsabile contabile può consentire un secondo invio."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Only an accounting manager can check a receipt."
+msgstr "Solo un responsabile contabile può controllare una ricevuta."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.view_l10n_it_f24_form
+msgid ""
+"Only if the receipts on the portal show no file of this F24: a second send "
+"is a second debit. Allow sending it again?"
+msgstr ""
+"Solo se le ricevute sul portale non mostrano alcun file di questo F24: un "
+"secondo invio è un secondo addebito. Consentire di inviarlo di nuovo?"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields.selection,name:l10n_it_f24_fisconline.selection__l10n_it_f24__fisconline_state__unknown
+msgid "Outcome Unknown"
+msgstr "Esito sconosciuto"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "PIN of"
+msgstr "PIN di"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "PIN of this login"
+msgstr "PIN di questo accesso"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Password"
+msgstr "Password"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Payment"
+msgstr "Pagamento"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Quietanze imported from the Cassetto fiscale: %s"
+msgstr "Quietanze importate dal Cassetto fiscale: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"Receipt %(protocol)s: accepted (ELABORATO). The quietanza in the Cassetto "
+"fiscale will prove the payment."
+msgstr ""
+"Ricevuta %(protocol)s: accettato (ELABORATO). La quietanza nel Cassetto "
+"fiscale proverà il pagamento."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"Receipt %(protocol)s: rejected (SCARTATO), code %(code)s: %(reason)s. "
+"Nothing was filed: fix the F24 and send it again."
+msgstr ""
+"Ricevuta %(protocol)s: scartato (SCARTATO), codice %(code)s: %(reason)s. Non"
+" è stato presentato nulla: correggi l'F24 e invialo di nuovo."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Receipt check started"
+msgstr "Controllo ricevuta avviato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Receipt check stopped: %s"
+msgstr "Controllo ricevuta interrotto: %s"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Receipt of F24"
+msgstr "Ricevuta F24"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields.selection,name:l10n_it_f24_fisconline.selection__l10n_it_f24__fisconline_state__received
+msgid "Received"
+msgstr "Ricevuto"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,help:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_state
+msgid ""
+"Received: the Agenzia gave a protocol, its receipt is awaited. Accepted: the"
+" receipt says ELABORATO (paid only on the payment date). Rejected: the "
+"receipt says SCARTATO, nothing was filed. Outcome unknown: the upload may "
+"have arrived, search the receipts before anything else."
+msgstr ""
+"Ricevuto: l'Agenzia ha dato un protocollo, la sua ricevuta è attesa. "
+"Accettato: la ricevuta dice ELABORATO (pagato solo alla data di pagamento). "
+"Scartato: la ricevuta dice SCARTATO, non è stato presentato nulla. Esito "
+"sconosciuto: il file potrebbe essere arrivato, cerca tra le ricevute prima "
+"di ogni altra cosa."
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields.selection,name:l10n_it_f24_fisconline.selection__l10n_it_f24__fisconline_state__rejected
+msgid "Rejected"
+msgstr "Scartato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"SOGEI's checker %(checker)s: %(outcome)s.\n"
+"%(report)s"
+msgstr ""
+"Controllo SOGEI %(checker)s: %(outcome)s.\n"
+"%(report)s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "SOGEI's checker %s: ok."
+msgstr "Controllo SOGEI %s: ok."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "SOGEI's checker refuses this F24: check it first."
+msgstr "Il controllo SOGEI rifiuta questo F24: controllalo prima."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "SOGEI's files could not be downloaded from the Agenzia: %s"
+msgstr "Impossibile scaricare i file SOGEI dall'Agenzia: %s"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Save this login for"
+msgstr "Salva questo accesso per"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+"Saved once the portal accepts it, encrypted with this\n"
+"                            server's key: whoever holds the key and the database\n"
+"                            can log in as you, and if your PIN is also the\n"
+"                            taxpayer's, send F24s. Forget it from Accounting,\n"
+"                            F24 Fisconline."
+msgstr ""
+"Salvato quando il portale lo accetta, cifrato con la chiave di questo "
+"server: chi ha la chiave e il database può accedere come te e, se il tuo PIN"
+" è anche quello del contribuente, inviare F24. Lo dimentichi da Contabilità,"
+" F24 Fisconline."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Send F24"
+msgstr "Invia F24"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Send it: on"
+msgstr "Invialo: il"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.view_l10n_it_f24_form
+msgid "Send to Fisconline"
+msgstr "Invia a Fisconline"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Send to the Agenzia delle Entrate"
+msgstr "Invia all'Agenzia delle Entrate"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields.selection,name:l10n_it_f24_fisconline.selection__l10n_it_f24__fisconline_state__sending
+msgid "Sending"
+msgstr "In invio"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_file
+msgid "Sent File"
+msgstr "File inviato"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Sent to the Agenzia delle Entrate as %(file)s: protocol %(protocol)s."
+msgstr ""
+"Inviato all'Agenzia delle Entrate come %(file)s: protocollo %(protocol)s."
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,help:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_saved
+msgid ""
+"Set while a login is saved: Check Receipt and the quietanze import run with "
+"it, without asking."
+msgstr ""
+"Impostato finché un accesso è salvato: Controlla ricevuta e l'importazione "
+"delle quietanze lo usano, senza chiederlo."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Start"
+msgstr "Avvia"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "Stop"
+msgstr "Ferma"
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,help:l10n_it_f24_fisconline.field_res_company__l10n_it_f24_fisconline_user
+msgid ""
+"Tax code of the Fisconline login that last sent an F24 of this company, "
+"offered again at the next send."
+msgstr ""
+"Codice fiscale dell'accesso Fisconline che ha inviato l'ultimo F24 di questa"
+" azienda, riproposto al prossimo invio."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:mail.activity.type,default_note:l10n_it_f24_fisconline.activity_quietanza
+msgid "The Cassetto fiscale should show its quietanza by now:"
+msgstr "Il Cassetto fiscale dovrebbe ormai mostrarne la quietanza:"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+"The F24s paid in the last 60 days whose quietanza is in\n"
+"                        the Cassetto fiscale and not yet here are imported, as\n"
+"                        the F24 importer does."
+msgstr ""
+"Gli F24 pagati negli ultimi 60 giorni la cui quietanza è nel Cassetto "
+"fiscale e non ancora qui vengono importati, come fa l'importazione F24."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+"The password and the PINs are used for this request\n"
+"                        only, unless the login is saved below. The receipt\n"
+"                        check runs for 30 minutes with the portal session, then\n"
+"                        imports the new quietanze."
+msgstr ""
+"La password e i PIN servono solo per questa richiesta, a meno che l'accesso "
+"non venga salvato qui sotto. Il controllo della ricevuta dura 30 minuti con "
+"la sessione del portale, poi importa le nuove quietanze."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "The receipt's PDF could not be downloaded: %s"
+msgstr "Il PDF della ricevuta non è stato scaricato: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/company.py:0
+msgid ""
+"The saved Fisconline login cannot be used: it was saved with another "
+"server's key, for another codice fiscale, or before logins were bound to "
+"one. Forget it and save it again."
+msgstr ""
+"Il login Fisconline salvato non può essere usato: è stato salvato con la "
+"chiave di un altro server, per un altro codice fiscale, o prima che i login "
+"fossero legati a uno. Dimenticalo e salvalo di nuovo."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/company.py:0
+msgid ""
+"The saved Fisconline login was refused, so it was forgotten (an expired "
+"password?). %s"
+msgstr ""
+"L'accesso Fisconline salvato è stato rifiutato, quindi è stato dimenticato "
+"(password scaduta?). %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"The saved Fisconline login was refused, so it was forgotten: save it again. "
+"%s"
+msgstr ""
+"L'accesso Fisconline salvato è stato rifiutato, quindi è stato dimenticato: "
+"salvalo di nuovo. %s"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+"The taxpayer's PIN, the one Desktop Telematico asks\n"
+"                                when it prepares a file. Never saved."
+msgstr ""
+"Il PIN del contribuente, quello che Desktop Telematico chiede quando prepara"
+" un file. Mai salvato."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"The upload may still be running: wait an hour, then search the receipts "
+"before allowing a second send."
+msgstr ""
+"Il caricamento potrebbe essere ancora in corso: attendi un'ora, poi cerca le"
+" ricevute prima di consentire un secondo invio."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"These payments were sent as %(f24)s, protocol %(protocol)s: nothing sent "
+"now."
+msgstr ""
+"Questi versamenti sono stati inviati come %(f24)s, protocollo %(protocol)s: "
+"nulla è stato inviato ora."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"This F24 has protocol %s: it was sent. Only a rejected F24 is sent again."
+msgstr ""
+"Questo F24 ha il protocollo %s: è stato inviato. Si invia di nuovo solo un "
+"F24 scartato."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "This F24 is %s on Fisconline: it cannot be sent again."
+msgstr "Questo F24 risulta %s su Fisconline: non si può inviare di nuovo."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "This F24 is sent by the intermediary: no file."
+msgstr "Questo F24 è inviato dall'intermediario: nessun file."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"Upload of %(file)s: outcome unknown (%(error)s). It may have arrived: wait "
+"for the receipt check, or search the receipts, before sending again."
+msgstr ""
+"Invio di %(file)s: esito sconosciuto (%(error)s). Potrebbe essere arrivato: "
+"attendi il controllo della ricevuta, o cerca tra le ricevute, prima di "
+"inviarlo di nuovo."
+
+#. module: l10n_it_f24_fisconline
+#: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_date
+msgid "Uploaded On"
+msgstr "Caricato il"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"Wait for the receipt of the Fisconline upload: a rejected F24 is fixed and "
+"sent again before it is confirmed."
+msgstr ""
+"Attendi la ricevuta del caricamento su Fisconline: un F24 scartato si "
+"corregge e si invia di nuovo prima di confermarlo."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "With the saved login, for %s minutes: the result goes in the chatter."
+msgstr "Con l'accesso salvato, per %s minuti: il risultato va nel chatter."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "and import receipts and quietanze with it every night"
+msgstr "e importa con esso ogni notte ricevute e quietanze"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "by"
+msgstr "da"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:mail.activity.type,default_note:l10n_it_f24_fisconline.activity_quietanza
+msgid "import the quietanze"
+msgstr "importa le quietanze"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "none"
+msgstr "nessuna"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "off"
+msgstr "disattivata"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "on"
+msgstr "attiva"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "pyF24 is not installed: see this module's configuration."
+msgstr "pyF24 non è installato: vedi la configurazione di questo modulo."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "pyF24 was never verified on this version: it cannot send."
+msgstr "pyF24 non è mai stato verificato in questa versione: non può inviare."
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "quietanze imported"
+msgstr "quietanze importate"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "receipts: %s"
+msgstr "ricevute: %s"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "saved on"
+msgstr "salvato il"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid ""
+"the\n"
+"                                bank account above is debited\n"
+"                                EUR"
+msgstr "il conto qui sopra viene addebitato di EUR"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
+msgid "the nightly import"
+msgstr "l'importazione notturna"
+
+#. module: l10n_it_f24_fisconline
+#: model_terms:mail.activity.type,default_note:l10n_it_f24_fisconline.activity_quietanza
+msgid "with the Fisconline login."
+msgstr "con l'accesso Fisconline."

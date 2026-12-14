@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <!-- From the send until a receipt is applied: a watch dies with its worker -->
+    <record id="activity_receipt" model="mail.activity.type">
+        <field name="name">F24 Receipt</field>
+        <field name="summary">Check the F24 receipt</field>
+        <field name="icon">fa-check-square-o</field>
+        <field name="res_model">l10n_it.f24</field>
+    </record>
+    <!-- From a rejecting receipt until a later receipt or the quietanza -->
+    <record id="activity_rejected" model="mail.activity.type">
+        <field name="name">F24 Rejected</field>
+        <field name="summary">Fix the F24 and send it again</field>
+        <field name="icon">fa-times-circle</field>
+        <field name="res_model">l10n_it.f24</field>
+    </record>
+    <!-- From the nightly check until the quietanza is imported -->
+    <record id="activity_quietanza" model="mail.activity.type">
+        <field name="name">F24 Quietanza</field>
+        <field name="summary">Import the F24 quietanza</field>
+        <field name="icon">fa-download</field>
+        <field name="res_model">l10n_it.f24</field>
+        <field name="default_note" type="html">
+            <p>The Cassetto fiscale should show its quietanza by now: <a
+                href="/l10n_it_f24_fisconline/quietanze"
+            >import the quietanze</a> with the Fisconline login.</p>
+        </field>
+    </record>
+</odoo>

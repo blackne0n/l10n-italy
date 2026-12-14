@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <template id="fisconline_page" name="F24: Fisconline">
+        <t t-call="web.layout">
+            <t t-set="title">F24 - Fisconline</t>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <t t-call-assets="web.assets_frontend" t-js="false" />
+            </t>
+            <t
+                t-set="saved"
+                t-value="company.l10n_it_f24_fisconline_saved and mode == 'quietanze'"
+            />
+            <div class="container py-5" style="max-width: 36rem">
+                <t t-if="mode == 'quietanze'">
+                    <h1 class="h3">Fisconline of <t t-out="company.name" /></h1>
+                    <p>
+                        The F24s paid in the last 60 days whose quietanza is in
+                        the Cassetto fiscale and not yet here are imported, as
+                        the F24 importer does.
+                    </p>
+                    <div t-if="done is not None" class="alert alert-info">
+                        <t t-out="len(done)" /> quietanze imported<t t-if="done">: <t
+                        t-out="', '.join(done.mapped('name'))"
+                    /></t>.
+                        <ul t-if="notes" class="mb-0">
+                        <li t-foreach="notes" t-as="note">
+                            <t t-out="note" />
+                        </li>
+                    </ul>
+                    </div>
+                </t>
+                <t t-else="">
+                    <h1 class="h3" t-if="mode == 'send'">Send F24 <t
+                        t-out="f24.name"
+                    /></h1>
+                    <h1 class="h3" t-else="">Receipt of F24 <t t-out="f24.name" /></h1>
+                    <p>
+                        <t t-out="f24.description" />:
+                        EUR <t t-out="'%.2f' % f24.amount" />,
+                        payment date <t t-out="f24.payment_date" />,
+                        <t t-out="f24.bank_account_id.acc_number" />.
+                    </p>
+                </t>
+                <div t-if="error" class="alert alert-danger" role="alert">
+                    <t t-out="error" />
+                </div>
+                <form t-if="saved" method="post">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        t-att-value="request.csrf_token()"
+                    />
+                    <p>
+                        Login <t t-out="company.l10n_it_f24_fisconline_user" />
+                        saved on <t
+                        t-out="company.l10n_it_f24_fisconline_saved"
+                        t-options="{'widget': 'datetime'}"
+                    /> by <t
+                        t-out="company.l10n_it_f24_fisconline_saved_uid.name"
+                    />, encrypted with this server's key: Check Receipt and
+                        this import run with it.
+                        Nightly import of receipts and quietanze:
+                        <b t-if="company.l10n_it_f24_fisconline_nightly">on</b>
+                        <b t-else="">off</b>.
+                    </p>
+                    <p t-if="company.l10n_it_f24_fisconline_log" class="small">
+                        Last night: <t t-out="company.l10n_it_f24_fisconline_log" />
+                    </p>
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                    >Import the quietanze</button>
+                    <button
+                        type="submit"
+                        name="nightly_set"
+                        class="btn btn-secondary"
+                        t-att-value="'off' if company.l10n_it_f24_fisconline_nightly else 'on'"
+                    >
+                        <t t-if="company.l10n_it_f24_fisconline_nightly">Stop</t>
+                        <t t-else="">Start</t> the nightly import
+                    </button>
+                    <button
+                        type="submit"
+                        name="forget"
+                        value="1"
+                        class="btn btn-outline-danger"
+                    >Forget the login</button>
+                    <a
+                        class="btn btn-link"
+                        href="/odoo/action-l10n_it_f24_base.action_l10n_it_f24"
+                    >Back to the F24s</a>
+                </form>
+                <form t-else="" method="post">
+                    <p
+                        t-if="mode == 'quietanze' and company.l10n_it_f24_fisconline_log"
+                    >
+                        <t t-out="company.l10n_it_f24_fisconline_log" />
+                    </p>
+                    <p class="text-muted small">
+                        The password and the PINs are used for this request
+                        only, unless the login is saved below. The receipt
+                        check runs for 30 minutes with the portal session, then
+                        imports the new quietanze.
+                    </p>
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        t-att-value="request.csrf_token()"
+                    />
+                    <div class="mb-3">
+                        <label
+                            class="form-label"
+                            for="user"
+                        >Fisconline user (tax code)</label>
+                        <input
+                            id="user"
+                            name="user"
+                            class="form-control"
+                            required="required"
+                            autocomplete="username"
+                            t-att-value="user"
+                        />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            class="form-control"
+                            required="required"
+                            autocomplete="current-password"
+                        />
+                    </div>
+                    <div class="mb-3">
+                        <label
+                            class="form-label"
+                            for="login_pin"
+                        >PIN of this login</label>
+                        <input
+                            id="login_pin"
+                            name="login_pin"
+                            type="password"
+                            class="form-control"
+                            required="required"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <t t-if="mode == 'send'">
+                        <div class="mb-3">
+                            <label class="form-label" for="file_pin">
+                                PIN of <t t-out="f24.company_id.name" />
+                            </label>
+                            <input
+                                id="file_pin"
+                                name="file_pin"
+                                type="password"
+                                class="form-control"
+                                required="required"
+                                autocomplete="off"
+                            />
+                            <div class="form-text">
+                                The taxpayer's PIN, the one Desktop Telematico asks
+                                when it prepares a file. Never saved.
+                            </div>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input
+                                id="confirm"
+                                type="checkbox"
+                                class="form-check-input"
+                                required="required"
+                            />
+                            <label class="form-check-label" for="confirm">
+                                Send it: on <t t-out="f24.payment_date" /> the
+                                bank account above is debited
+                                EUR <t t-out="'%.2f' % f24.amount" />.
+                            </label>
+                        </div>
+                    </t>
+                    <t t-if="not company.l10n_it_f24_fisconline_saved">
+                        <div class="form-check">
+                            <input
+                                id="save"
+                                name="save"
+                                type="checkbox"
+                                class="form-check-input"
+                            />
+                            <label class="form-check-label" for="save">
+                                Save this login for <t t-out="company.name" />
+                            </label>
+                        </div>
+                        <div class="form-check mb-1">
+                            <input
+                                id="nightly"
+                                name="nightly"
+                                type="checkbox"
+                                class="form-check-input"
+                            />
+                            <label class="form-check-label" for="nightly">
+                                and import receipts and quietanze with it every night
+                            </label>
+                        </div>
+                        <div class="form-text mb-3">
+                            Saved once the portal accepts it, encrypted with this
+                            server's key: whoever holds the key and the database
+                            can log in as you, and if your PIN is also the
+                            taxpayer's, send F24s. Forget it from Accounting,
+                            F24 Fisconline.
+                        </div>
+                    </t>
+                    <button type="submit" class="btn btn-primary">
+                        <t t-if="mode == 'send'">Send to the Agenzia delle Entrate</t>
+                        <t t-elif="mode == 'quietanze'">Import the quietanze</t>
+                        <t t-else="">Check the receipt</t>
+                    </button>
+                    <a
+                        t-if="mode == 'quietanze'"
+                        class="btn btn-link"
+                        href="/odoo/action-l10n_it_f24_base.action_l10n_it_f24"
+                    >Back to the F24s</a>
+                    <a
+                        t-else=""
+                        class="btn btn-link"
+                        t-attf-href="/odoo/l10n_it.f24/{{ f24.id }}"
+                    >Cancel</a>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>
