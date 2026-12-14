@@ -7,6 +7,13 @@
         <field name="icon">fa-check-square-o</field>
         <field name="res_model">l10n_it.f24</field>
     </record>
+    <!-- From a rejecting receipt until a later receipt or the quietanza -->
+    <record id="activity_rejected" model="mail.activity.type">
+        <field name="name">F24 Rejected</field>
+        <field name="summary">Fix the F24 and send it again</field>
+        <field name="icon">fa-times-circle</field>
+        <field name="res_model">l10n_it.f24</field>
+    </record>
     <!-- From the nightly check until the quietanza is imported -->
     <record id="activity_quietanza" model="mail.activity.type">
         <field name="name">F24 Quietanza</field>

@@ -10,7 +10,7 @@ from cryptography.fernet import Fernet
 from f24 import send as f24_send
 from f24.api import Diagnostic, Result
 
-from odoo import Command, fields
+from odoo import Command, fields, sql_db
 from odoo.exceptions import AccessError, UserError
 from odoo.modules.neutralize import get_neutralization_queries
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
@@ -19,7 +19,13 @@ from odoo.tools import config
 from odoo.addons.l10n_it_f24_base.tests.test_f24 import quietanza
 
 from ..models.company import KEY_OPTION, fernet
-from ..models.f24 import QUIETANZA_ACTIVITY, RECEIPT_ACTIVITY, sogei_files
+from ..models.f24 import (
+    QUIETANZA_ACTIVITY,
+    QUIETANZE_LOCK,
+    RECEIPT_ACTIVITY,
+    REJECTED_ACTIVITY,
+    sogei_files,
+)
 from ..portal import LoginRefused, Portal, PortalError, parse_quietanze
 
 MODULE = "odoo.addons.l10n_it_f24_fisconline.models.f24"
@@ -262,6 +268,57 @@ class TestFisconline(Common, TransactionCase):
         with self.assertRaisesRegex(UserError, "Only a draft"):
             self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
 
+    def test_send_freezes_upload(self):
+        """The file frozen is the one uploaded, also when the F24 was
+        edited while the upload ran."""
+
+        def upload(data, **kwargs):
+            self.f24.f24line_ids.debit = 500.0
+            return f24_send.Receipt(PROTOCOL, "00 ok")
+
+        _protocol, sent = self._send(error=upload)
+        self.assertEqual(self.f24.attach_id.raw, sent.call_args.args[0])
+        self.assertIn(b"45814", self.f24.attach_id.raw)
+
+    def test_blank_login(self):
+        """A blank user, password or PIN is never tried: the Agenzia counts
+        a refused login toward locking the account."""
+        for blank in SECRETS:
+            upload = create_autospec(f24_send.send)
+            with patch.object(f24_send, "send", upload):
+                with self.assertRaisesRegex(UserError, "all needed"):
+                    self.f24._fisconline_send(**dict(SECRETS, **{blank: " "}))
+            upload.assert_not_called()
+        portal = Portal()
+        with (
+            patch.object(portal.http, "get") as get,
+            patch.object(portal.http, "post") as post,
+        ):
+            for i in range(3):
+                typed = list(LOGIN.values())
+                typed[i] = ""
+                with self.assertRaisesRegex(PortalError, "all needed"):
+                    portal.login(*typed)
+        get.assert_not_called()
+        post.assert_not_called()
+
+    def test_quietanze_one_at_a_time(self):
+        """Two imports for a company at once would both create the F24 of a
+        quietanza nobody tracks: the second one leaves it to the next."""
+        other = sql_db.db_connect(self.env.cr.dbname).cursor()
+        self.addCleanup(other.close)
+        other.execute(
+            "SELECT pg_advisory_xact_lock(%s, %s)", [QUIETANZE_LOCK, self.company.id]
+        )
+        portal = FakePortal(paid=[paid_row()], pdf=quietanza())
+        done, notes = self.f24._fisconline_quietanze(portal, self.company)
+        self.assertFalse(done)
+        self.assertEqual(notes, ["Another import of the quietanze is running."])
+        self.assertFalse(portal.downloads)
+        other.rollback()
+        done, notes = self.f24._fisconline_quietanze(portal, self.company)
+        self.assertTrue(done)
+
     def test_send_refused(self):
         with self.assertRaisesRegex(UserError, "Nothing was sent: HTTP 401"):
             self._send(
@@ -433,9 +490,15 @@ class TestFisconline(Common, TransactionCase):
             ],
         )
         self.assertIn("code 3: Codice di autenticazione", self._messages())
-        self.assertIn("F24 rejected", self.f24.activity_ids.summary)
+        rejection = self.f24.activity_ids.filtered(
+            lambda a: a.activity_type_id == self.env.ref(REJECTED_ACTIVITY)
+        )
+        self.assertIn("F24 rejected", rejection.summary)
         _protocol, upload = self._send(f24_send.Receipt("26121400000000003", "00 ok"))
         self.assertTrue(upload.call_args.kwargs["again"])
+        self.f24._fisconline_poll(FakePortal([row(protocol="26121400000000003")]))
+        self.assertEqual(self.f24.fisconline_state, "accepted")
+        self.assertFalse(rejection.exists())
 
     def test_payment_refused(self):
         self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
@@ -463,9 +526,15 @@ class TestFisconline(Common, TransactionCase):
         self.assertEqual(self._receipt_activity().summary, "Check the F24 receipt")
         self.assertNotIn("Receipt check stopped", self._messages())
         error = PortalError("/rs/ricevute/ricerca: HTTP 401, the session has ended")
-        self.assertTrue(self.f24._fisconline_poll(FakePortal(error=error)))
-        self.assertIn("Receipt check stopped", self._messages())
+        with self.assertRaises(PortalError):  # the watch stops, the night notes it
+            self.f24._fisconline_poll(FakePortal(error=error))
         self.assertEqual(self.f24.fisconline_state, "received")
+        # the receipt decided, its copy refused: it counts all the same
+        portal = FakePortal([row()])
+        portal.receipt_pdf = Mock(side_effect=PortalError("HTTP 500"))
+        self.assertTrue(self.f24._fisconline_poll(portal))
+        self.assertEqual(self.f24.fisconline_state, "accepted")
+        self.assertIn("could not be downloaded: HTTP 500", self._messages())
 
     def test_watch_login_refused(self):
         self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
@@ -592,7 +661,7 @@ class TestFisconline(Common, TransactionCase):
             len(self.f24.activity_ids.filtered(lambda a: a.activity_type_id == due)), 1
         )
         self.assertIn(
-            "/l10n_it_f24_fisconline/quietanze",
+            f"/l10n_it_f24_fisconline/quietanze?company_id={self.company.id}",
             self.f24.activity_ids.filtered(lambda a: a.activity_type_id == due).note,
         )
         self.f24._fisconline_quietanze(
@@ -700,6 +769,20 @@ class TestFisconline(Common, TransactionCase):
         portal.login.reset_mock()
         self._nightly(portal)
         portal.login.assert_not_called()
+
+    def test_nightly_receipts_refused(self):
+        """The receipt search refused: one note in the log, and the
+        quietanze are imported all the same."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self._save()
+        error = PortalError("receipt search: servizio non disponibile")
+        portal = FakePortal(error=error, paid=[paid_row()], pdf=quietanza())
+        portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
+        self._nightly(portal)
+        log = self.company.l10n_it_f24_fisconline_log
+        self.assertIn("1 quietanze imported; receipts: receipt search", log)
+        self.assertEqual(self.f24.fisconline_state, "received")
+        self.assertNotIn("Receipt check stopped", self._messages())
 
     def test_nightly_rejection(self):
         """A rejection found at night lands on a person, not on OdooBot."""
@@ -859,6 +942,16 @@ class TestPage(Common, HttpCase):
         self.assertIn("not an F24 of this company", reply.text)
         self.assertNotIn("Never-Stored-1", reply.text)
         self.assertEqual(imported.call_args.args[1:], tuple(LOGIN.values()))
+
+    def test_quietanze_page_company(self):
+        """The activity's link opens the page of the F24's company; Odoo
+        refuses one the user does not work in."""
+        other = self.env["res.company"].create({"name": "Other F24 SRL"})
+        self.authenticate("f24manager", "f24manager")
+        url = f"/l10n_it_f24_fisconline/quietanze?company_id={other.id}"
+        self.assertEqual(self.url_open(url).status_code, 403)
+        self.manager.company_ids += other
+        self.assertIn("Fisconline of Other F24 SRL", self.url_open(url).text)
 
     def test_save_login_page(self):
         """Saved only once the portal accepted it; then no login is asked,

@@ -468,9 +468,12 @@ and warnings.</li>
 <li><strong>Send to Fisconline</strong> (accounting managers) opens a page that asks
 for the Fisconline login (tax code, password, PIN) and the taxpayer’s
 PIN, the one Desktop Telematico asks when it prepares a file. The F24
-is checked, stamped, signed with that PIN, compressed and uploaded.
-The protocol goes on the F24, which becomes Sent; then the receipt is
-searched every 2 minutes for 30 minutes with the portal session.</li>
+is checked, stamped, signed with that PIN, compressed and uploaded,
+and the file uploaded is the one attached. The protocol goes on the
+F24, which becomes Sent; then the receipt is searched every 2 minutes
+for 30 minutes with the portal session. A blank user, password or PIN
+is refused before any login: the Agenzia counts a refused login toward
+locking the account.</li>
 </ul>
 <p>The receipt decides:</p>
 <table border="1" class="docutils">
@@ -502,7 +505,10 @@ payment refused</td>
 <td>back to Draft, protocol
 removed; the reason is
 in the chatter and in
-an activity; it can be
+an <strong>F24 Rejected</strong>
+activity, done by the
+next receipt or the
+quietanza; it can be
 fixed and sent again</td>
 </tr>
 <tr><td>none in 30 minutes</td>
@@ -515,8 +521,17 @@ searches again, with
 the saved login or one
 it asks for</td>
 </tr>
+<tr><td>the portal refuses the
+search</td>
+<td>unchanged</td>
+<td>the check stops, said
+in the chatter (at
+night, once in the log)</td>
+</tr>
 </tbody>
 </table>
+<p>A receipt whose PDF cannot be downloaded is applied all the same: its
+copy stays on the portal.</p>
 <p>When the upload’s outcome is unknown (a timeout, a broken reply) the F24
 is Sent with state Outcome Unknown and cannot be sent again: the receipt
 check looks for its file name. <strong>Never Arrived</strong> is only for when the
@@ -539,11 +554,15 @@ it asks for, through the F24 importer, the quietanze of the last 60
 days that no F24 holds yet: the F24 with their protocol (or, without
 one, their payment date and amount) becomes Paid when it has no
 accounting entry, and stops awaiting a receipt. A quietanza of an F24
-nobody tracked creates it.</li>
+nobody tracked creates it. One import runs at a time for a company:
+another one started meanwhile says so and imports nothing. A second
+delega paid under the same protocol on the same day is imported by
+hand, with Import PDF.</li>
 <li>Every receipt check does the same at its end, with its session.</li>
 <li>Each night, an <strong>F24 Quietanza</strong> activity goes on every sent F24 whose
 payment date is 5 days past and that has no quietanza; its note links
-to the import page.</li>
+to the import page of the F24’s company (Odoo refuses it to a user who
+does not work in that company).</li>
 </ul>
 <p>Saving the login: every login page has <strong>Save this login</strong> (and <strong>import
 receipts and quietanze with it every night</strong>). The login, its password

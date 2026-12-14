@@ -39,6 +39,9 @@ WATCH_MINUTES = 30
 POLL_SECONDS = 120
 RECEIPT_ACTIVITY = "l10n_it_f24_fisconline.activity_receipt"
 QUIETANZA_ACTIVITY = "l10n_it_f24_fisconline.activity_quietanza"
+REJECTED_ACTIVITY = "l10n_it_f24_fisconline.activity_rejected"
+QUIETANZE_PAGE = "/l10n_it_f24_fisconline/quietanze"
+QUIETANZE_LOCK = 0xF24  # with the company id: one quietanze import at a time
 QUIETANZA_DAYS = 60  # how far back an import looks: bounds a first run
 QUIETANZA_LAG = 5  # days after the payment date before the Cassetto shows it
 # Before the upload, nothing was filed: pyF24 maps every upload failure
@@ -261,6 +264,11 @@ class F24(models.Model):
         self.ensure_one()
         self.check_access("write")
         self._fisconline_sendable()
+        if not all((v or "").strip() for v in (login, password, login_pin, file_pin)):
+            # a blank one is a refused login, which the Agenzia counts
+            raise UserError(
+                _("Nothing was sent: the user, password and PINs are all needed.")
+            )
         plugin, macro, config = sogei_files(send=True)
         data, result = self._fisconline_check(plugin)
         if not result.ok:
@@ -322,7 +330,7 @@ class F24(models.Model):
         except f24_send.OutcomeUnknown as error:
             self.fisconline_state = "unknown"
             self._fisconline_commit()
-            self._fisconline_sent()
+            self._fisconline_sent(data)
             self.message_post(
                 body=_(
                     "Upload of %(file)s: outcome unknown (%(error)s). It may have "
@@ -353,17 +361,18 @@ class F24(models.Model):
                 }
             )
         self._fisconline_commit()
-        self._fisconline_sent()
+        self._fisconline_sent(data)
         self.company_id.sudo().l10n_it_f24_fisconline_user = login.strip().upper()
         self.message_post(body=body % {"file": name, "protocol": protocol})
         self._fisconline_commit()
         return protocol
 
-    def _fisconline_sent(self):
-        """On its way, or maybe: freeze the file just sent (an earlier one may
-        be attached), and remind its receipt until one is applied, as a watch
+    def _fisconline_sent(self, data):
+        """On its way, or maybe: freeze the file just uploaded, `data` (an
+        earlier one may be attached; the record may have been edited during
+        the upload), and remind its receipt until one is applied, as a watch
         dies with its worker."""
-        self._store_f24_file()
+        self._store_f24_file(data)
         self.action_mark_sent()
         self.activity_schedule(RECEIPT_ACTIVITY, user_id=self._fisconline_assignee())
 
@@ -415,7 +424,13 @@ class F24(models.Model):
                     with registry.cursor() as cr:
                         env = api.Environment(cr, uid, context)
                         record = env[model].browse(f24_id)
-                        if record._fisconline_poll(portal, last):
+                        try:
+                            if record._fisconline_poll(portal, last):
+                                return
+                        except PortalError as error:
+                            record.message_post(
+                                body=_("Receipt check stopped: %s") % error
+                            )
                             return
                     time.sleep(POLL_SECONDS)
             except Exception:
@@ -491,6 +506,13 @@ class F24(models.Model):
         fiscale paid since `since` (QUIETANZA_DAYS ago by default) that no F24
         holds yet. Returns the F24s that got one, and what was skipped."""
         F24 = self.browse().with_company(company)
+        # One at a time per company (a watch, the cron, the page): two would
+        # both create the F24 of a quietanza nobody tracks
+        self.env.cr.execute(
+            "SELECT pg_try_advisory_xact_lock(%s, %s)", [QUIETANZE_LOCK, company.id]
+        )
+        if not self.env.cr.fetchone()[0]:
+            return F24, [_("Another import of the quietanze is running.")]
         today = fields.Date.context_today(self)
         since = since or today - timedelta(days=QUIETANZA_DAYS)
         sent = F24.search(
@@ -530,23 +552,22 @@ class F24(models.Model):
                     )
                 )
                 try:
-                    wizard.action_import()
+                    imported = wizard.action_import()  # one file: it, or an error
                 except UserError as error:
                     notes.append(f"{row['protocol']}: {error.args[0]}")
                     continue
                 finally:
                     wizard.attachment_ids.unlink()  # the chatter keeps a copy
+                # ponytail: keyed by protocol, so a second delega of one file
+                # paid the same day is imported by hand; key on the amount too
+                # if that happens
                 held.add(row["protocol"])
-                f24 = F24.search(
-                    [
-                        ("company_id", "=", company.id),
-                        ("protocol_number", "=", row["protocol"]),
-                    ],
-                    limit=1,
-                )
+                f24 = F24.browse(imported["domain"][0][2])
                 if f24.fisconline_state not in (False, "accepted"):
                     f24.fisconline_state = "accepted"  # paid: never sent again
-                f24.activity_unlink([RECEIPT_ACTIVITY, QUIETANZA_ACTIVITY])
+                f24.activity_unlink(
+                    [RECEIPT_ACTIVITY, QUIETANZA_ACTIVITY, REJECTED_ACTIVITY]
+                )
                 done |= f24
         return done, notes
 
@@ -606,9 +627,14 @@ class F24(models.Model):
                     ("fisconline_state", "in", ("sending", "unknown", "received")),
                 ]
             )
-            for f24 in awaited:
-                f24._fisconline_poll(portal)
+            receipts = []
+            try:  # one error for the night, not one on each F24 awaited
+                for f24 in awaited:
+                    f24._fisconline_poll(portal)
+            except PortalError as error:
+                receipts.append(_("receipts: %s") % error)
             done, notes = self._fisconline_quietanze(portal, company)
+            notes = receipts + notes
             log = _(
                 "%(now)s: %(receipts)s receipts awaited, %(done)s quietanze imported"
             ) % {
@@ -638,12 +664,19 @@ class F24(models.Model):
         for f24 in due - due._fisconline_quietanza_held():
             if kind not in f24.activity_ids.activity_type_id:
                 f24.activity_schedule(
-                    QUIETANZA_ACTIVITY, user_id=f24._fisconline_assignee()
+                    QUIETANZA_ACTIVITY,
+                    # the import page of the F24's company, not the current one
+                    note=str(kind.default_note or "").replace(  # Markup's escapes
+                        f'href="{QUIETANZE_PAGE}"',
+                        f'href="{QUIETANZE_PAGE}?company_id={f24.company_id.id}"',
+                    ),
+                    user_id=f24._fisconline_assignee(),
                 )
 
     def _fisconline_poll(self, portal, last=False):
         """One search of the receipts. True when the watch is over: a receipt
-        decided, the portal refused, the F24 moved on, or `last`."""
+        decided, the F24 moved on, or `last`. The portal refusing the search
+        raises PortalError, for the caller to stop."""
         self.ensure_one()
         if self.fisconline_state not in ("sending", "unknown", "received"):
             return True
@@ -667,14 +700,17 @@ class F24(models.Model):
                 ),
                 None,
             )
-            pdf = row and portal.receipt_pdf(row)
-        except PortalError as error:
-            self.message_post(body=_("Receipt check stopped: %s") % error)
-            return True
         except requests.RequestException as error:  # the network: next poll
             _logger.warning("F24 %s: receipt search failed: %s", self.id, error)
             row = None
         if row:
+            try:
+                pdf = portal.receipt_pdf(row)
+            except (PortalError, requests.RequestException) as error:
+                pdf = None  # the receipt counts, its copy is in the portal
+                self.message_post(
+                    body=_("The receipt's PDF could not be downloaded: %s") % error
+                )
             self._fisconline_receipt(row, pdf)
             return True
         if last:
@@ -697,7 +733,8 @@ class F24(models.Model):
             "reason": row.get("descrizioneScarto") or "-",
         }
         attachments = [(f"{protocol}_F24A0.pdf", pdf)] if pdf else []
-        self.activity_unlink([RECEIPT_ACTIVITY])
+        # this receipt decides: an earlier send's rejection is over either way
+        self.activity_unlink([RECEIPT_ACTIVITY, REJECTED_ACTIVITY])
         if row["statoElaborazione"] == "ELABORATO" and (filed or not refused):
             self.write({"fisconline_state": "accepted", "protocol_number": protocol})
             self.message_post(
@@ -728,7 +765,7 @@ class F24(models.Model):
             attachments=attachments,
         )
         self.activity_schedule(
-            "mail.mail_activity_data_todo",
+            REJECTED_ACTIVITY,
             summary=_("F24 rejected: %s") % values["reason"],
             user_id=self._fisconline_assignee(),
         )

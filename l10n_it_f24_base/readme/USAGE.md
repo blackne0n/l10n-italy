@@ -12,22 +12,33 @@
    F24 web), then press "Mark as Sent" and type the protocol: the file is
    frozen from then on. "Reset to Draft" keeps it in the chatter, and a new
    one is made when the F24 leaves draft again. A sole trader's F24 needs
-   the birth place and province; the codice fiscale is checked first.
+   the birth place and province; the codice fiscale is checked first, and
+   an amount to pay needs the IBAN of an Italian account. Periods are
+   written mm/aaaa.
 3. Confirm to create the accounting entry, posted at the payment date.
-   The F24 becomes paid when the bank statement reconciles it. Without
-   "Create Accounting Move", it becomes paid when its quietanza is imported
-   ("Reset to Draft", also from Confirmed while there is no entry, undoes a
-   quietanza matched to the wrong F24).
+   The F24 becomes paid when the bank statement reconciles it; reversing
+   the entry cancels it, and it does not make it paid. Without "Create
+   Accounting Move", it becomes paid when its quietanza is imported. To undo
+   a quietanza matched to the wrong F24: "Reset to Draft" (also from
+   Confirmed while there is no entry), clear its protocol, delete the
+   quietanza from its attachments, then import it again.
 
 **F24 from documents**
 
 "Import PDF" in the F24 list takes many PDFs at once: deleghe to pay or
 printed by the Agenzia after sending, quietanze, ricevute di invio and
-annullamenti. Each document goes to the chatter of the F24 with the same
-protocol, file name, or payment date and amount; otherwise a new F24 is
+annullamenti. Each document goes to the chatter of the F24 that already
+holds it (a folder imported again), else of the F24 with the same protocol
+(when deleghe sent in one file share it, the one with the document's amount
+and date), file name, or payment date and amount; otherwise a new F24 is
 created (sent by the intermediary for quietanze and for deleghe of an
-intermediary). Lines are created only when they add up to the saldo of the
-document. An annullamento adds a note and an activity.
+intermediary). A document that fits two F24s alike is not imported: the
+message names them, so the right one can be given its protocol. Lines are
+created only when they add up to the saldo of the document and their tax
+codes are in the table (the chatter names a missing one); an F24 created
+without lines has no entry, so its quietanza pays it. An annullamento adds
+a note and an activity: the F24 stays as it is, as a payment is cancelled
+before its debit.
 
 **Downloading documents**
 

@@ -67,6 +67,9 @@ class Portal:
     def login(self, user, password, pin):
         """One Fisconline login. A refusal is never retried: the Agenzia locks
         the account after repeated failures."""
+        if not ((user or "").strip() and password and (pin or "").strip()):
+            # never a try the Agenzia counts toward the lockout
+            raise PortalError("the Fisconline user, password and PIN are all needed")
         self.user = (user or "").strip().upper()
         page = f"{IAM}/sam/UI/Login?realm=/agenziaentrate"
         self.http.get(page, timeout=self.timeout)

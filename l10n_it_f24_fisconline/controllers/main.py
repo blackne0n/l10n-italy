@@ -89,6 +89,13 @@ class F24Fisconline(http.Controller):
         if not request.env.user.has_group("account.group_account_manager"):
             raise NotFound()
         company = request.env.company
+        if (post.get("company_id") or "").isdecimal():
+            # an activity's link: Odoo refuses a company the user does not work in
+            company = request.env(
+                context=dict(
+                    request.env.context, allowed_company_ids=[int(post["company_id"])]
+                )
+            ).company
         user = (post.get("user") or company.l10n_it_f24_fisconline_user or "").strip()
         values = {"mode": "quietanze", "user": user, "company": company}
         if request.httprequest.method == "POST":

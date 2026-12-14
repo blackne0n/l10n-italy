@@ -199,11 +199,10 @@ def f24_pdf(f24):
     w.amount(SALDO, 121.9, max(f24.amount, 0), zero=True)  # saldo finale: + printed
     if f24.payment_date:
         w.cells(27.04, 14.4, 49.9, f24.payment_date.strftime("%d%m%Y"))
-    if f24.amount > 0 and f24.bank_account_id:
+    account = f24.bank_account_id.sanitized_acc_number or ""
+    if f24.amount > 0 and account.startswith("IT"):
         # its first two cells print IT
-        w.cells(
-            122.65 + 2 * 7.2, 7.2, 27.7, f24.bank_account_id.sanitized_acc_number[2:]
-        )
+        w.cells(122.65 + 2 * 7.2, 7.2, 27.7, account[2:])
     pdf.save()
     page.mergePage(PdfFileReader(io.BytesIO(overlay.getvalue())).getPage(0))
     writer = PdfFileWriter()

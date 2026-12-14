@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:31+0000\n"
+"POT-Creation-Date: 2026-12-14 16:32+0000\n"
 "PO-Revision-Date: 2026-12-14 13:22+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -82,6 +82,12 @@ msgid "Already sent earlier, protocol %(protocol)s: nothing sent now."
 msgstr ""
 "Già inviato in precedenza, protocollo %(protocol)s: ora non è stato inviato "
 "nulla."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Another import of the quietanze is running."
+msgstr "Un'altra importazione delle quietanze è in corso."
 
 #. module: l10n_it_f24_fisconline
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
@@ -167,6 +173,11 @@ msgid "F24 Receipt"
 msgstr "Ricevuta F24"
 
 #. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,name:l10n_it_f24_fisconline.activity_rejected
+msgid "F24 Rejected"
+msgstr "F24 scartato"
+
+#. module: l10n_it_f24_fisconline
 #. odoo-python
 #: code:addons/l10n_it_f24_fisconline/models/f24.py:0
 msgid "F24 checked"
@@ -235,6 +246,11 @@ msgstr "Fisconline di"
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
 msgid "Fisconline user (tax code)"
 msgstr "Utente Fisconline (codice fiscale)"
+
+#. module: l10n_it_f24_fisconline
+#: model:mail.activity.type,summary:l10n_it_f24_fisconline.activity_rejected
+msgid "Fix the F24 and send it again"
+msgstr "Correggi l'F24 e invialo di nuovo"
 
 #. module: l10n_it_f24_fisconline
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
@@ -323,6 +339,12 @@ msgstr "Accesso a Fisconline non riuscito: %s"
 #: code:addons/l10n_it_f24_fisconline/models/f24.py:0
 msgid "Nothing was sent: %s"
 msgstr "Non è stato inviato nulla: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "Nothing was sent: the user, password and PINs are all needed."
+msgstr "Non è stato inviato nulla: servono utente, password e PIN."
 
 #. module: l10n_it_f24_fisconline
 #. odoo-python
@@ -585,6 +607,12 @@ msgstr ""
 
 #. module: l10n_it_f24_fisconline
 #. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "The receipt's PDF could not be downloaded: %s"
+msgstr "Il PDF della ricevuta non è stato scaricato: %s"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
 #: code:addons/l10n_it_f24_fisconline/models/company.py:0
 msgid ""
 "The saved Fisconline login cannot be used: it was saved with another "
@@ -744,6 +772,12 @@ msgstr "pyF24 non è mai stato verificato in questa versione: non può inviare."
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
 msgid "quietanze imported"
 msgstr "quietanze importate"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid "receipts: %s"
+msgstr "ricevute: %s"
 
 #. module: l10n_it_f24_fisconline
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page
