@@ -70,7 +70,16 @@ class ResCompany(models.Model):
                 )
                 % KEY_OPTION
             )
-        secret = json.dumps([login.strip().upper(), password, pin.strip()])
+        # bound to this taxpayer: one of the login's other delegations, by an
+        # edit of the company's codice fiscale, is never read with it
+        secret = json.dumps(
+            [
+                login.strip().upper(),
+                password,
+                pin.strip(),
+                self._l10n_it_f24_codice_fiscale(),
+            ]
+        )
         self.sudo().write(
             {
                 "l10n_it_f24_fisconline_secret": box.encrypt(secret.encode()).decode(),
@@ -83,7 +92,8 @@ class ResCompany(models.Model):
 
     def _fisconline_saved_login(self):
         """(login, password, PIN) saved for this company, or None. A key that
-        cannot open it (a copy of another server's database) is logged."""
+        cannot open it (a copy of another server's database), or a codice
+        fiscale changed since, is logged."""
         self.ensure_one()
         token, box = self.sudo().l10n_it_f24_fisconline_secret, fernet()
         if not token:
@@ -92,10 +102,20 @@ class ResCompany(models.Model):
             _logger.warning("%s: saved Fisconline login, no key to open it", self.name)
             return None
         try:
-            return tuple(json.loads(box.decrypt(token.encode())))
+            *login, taxpayer = json.loads(box.decrypt(token.encode()))
         except InvalidToken:
             _logger.warning("%s: saved Fisconline login, not this key's", self.name)
             return None
+        try:
+            code = self._l10n_it_f24_codice_fiscale()
+        except UserError:
+            code = taxpayer  # the portal says what is missing, before any login
+        if taxpayer != code:
+            _logger.warning(
+                "%s: saved Fisconline login, for another taxpayer", self.name
+            )
+            return None
+        return tuple(login)
 
     def _fisconline_refused(self, error):
         """The portal refused the saved login: forget it for good, committed

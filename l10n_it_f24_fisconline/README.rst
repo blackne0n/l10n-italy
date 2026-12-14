@@ -184,15 +184,17 @@ days after the bank's debit:
 Saving the login: every login page has **Save this login** (and **import
 receipts and quietanze with it every night**). The login, its password
 and its PIN are saved once the portal accepts them, encrypted; the
-taxpayer's PIN never is. Then **Check Receipt** starts without a page,
-the import page runs with it, and, if asked, each night logs in once per
-company: the receipts still awaited, then the new quietanze. A refused
-login is forgotten at once (the Agenzia locks an account after repeated
-refusals; an expired password is the likely cause) and an activity asks
-whoever saved it to save it again; a portal that does not answer is
-tried the next night. **Accounting > F24 Fisconline** shows the saved
-login, the last night's outcome, and stops the nightly import or forgets
-the login.
+taxpayer's PIN never is. A saved login works only for the codice fiscale
+the company had when it was saved: a login with delegations for other
+taxpayers is never pointed at one of them by an edit of the company's
+code. Then **Check Receipt** starts without a page, the import page runs
+with it, and, if asked, each night logs in once per company: the
+receipts still awaited, then the new quietanze. A refused login is
+forgotten at once (the Agenzia locks an account after repeated refusals;
+an expired password is the likely cause) and an activity asks whoever
+saved it to save it again; a portal that does not answer is tried the
+next night. **Accounting > F24 Fisconline** shows the saved login, the
+last night's outcome, and stops the nightly import or forgets the login.
 
 Known issues / Roadmap
 ======================

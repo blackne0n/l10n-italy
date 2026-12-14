@@ -622,6 +622,12 @@ class TestFisconline(Common, TransactionCase):
         self.assertEqual(self.company.l10n_it_f24_fisconline_saved_uid, self.manager)
         with self.assertRaises(AccessError):
             self.company.with_user(self.manager).read(["l10n_it_f24_fisconline_secret"])
+        # bound to its taxpayer: another code would read another delegation
+        partner = self.company.partner_id
+        partner.l10n_it_codice_fiscale = "76543210546"  # synthetic, valid
+        self.assertIsNone(self.company._fisconline_saved_login())
+        partner.l10n_it_codice_fiscale = CF
+        self.assertEqual(self.company._fisconline_saved_login(), SAVED)
         self._key(Fernet.generate_key().decode())  # a copy on another server
         self.assertIsNone(self.company._fisconline_saved_login())
         self.assertTrue(self.company.l10n_it_f24_fisconline_saved)
