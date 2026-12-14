@@ -85,12 +85,15 @@ Usage
    "(manuale)" column.
 2. Download the .f24 file, check and send it with Desktop Telematico (or
    F24 web), then press "Mark as Sent" and type the protocol: the file
-   is frozen from then on.
+   is frozen from then on. "Reset to Draft" keeps it in the chatter, and
+   a new one is made when the F24 leaves draft again. A sole trader's
+   F24 needs the birth place and province; the codice fiscale is checked
+   first.
 3. Confirm to create the accounting entry, posted at the payment date.
    The F24 becomes paid when the bank statement reconciles it. Without
    "Create Accounting Move", it becomes paid when its quietanza is
-   imported ("Reset to Draft" undoes a quietanza matched to the wrong
-   F24).
+   imported ("Reset to Draft", also from Confirmed while there is no
+   entry, undoes a quietanza matched to the wrong F24).
 
 **F24 from documents**
 

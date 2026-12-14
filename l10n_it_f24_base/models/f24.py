@@ -8,7 +8,7 @@ from stdnum.it import codicefiscale
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import float_is_zero
+from odoo.tools import float_compare, float_is_zero
 from odoo.tools.pdf import merge_pdf
 
 from ..wizards.f24_import import parse_f24_pdf
@@ -72,7 +72,13 @@ def _cents(amount, width=15):
 
 
 def _an(value, width):
-    return str(value or "").ljust(width)[:width]
+    """Text in ASCII capitals, as SOGEI's checker asks, a character each:
+    accents dropped, ’ as ', others blank."""
+    text = "".join(
+        unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode()[:1] or " "
+        for c in str(value or "").replace("\u2019", "'")
+    )
+    return text.upper().ljust(width)[:width]
 
 
 def _nu(value, width):
@@ -295,17 +301,18 @@ class F24(models.Model):
     def _compute_amount(self):
         for record in self:
             if record.f24line_ids:
-                record.amount = sum(record.f24line_ids.mapped("amount"))
+                record.amount = round(sum(record.f24line_ids.mapped("amount")), 2)
             else:
                 record.amount = record.amount
 
     @api.depends("protocol_number")
     def _compute_sent_date(self):
         for record in self:
+            protocol = record.protocol_number or ""
             try:
-                record.sent_date = datetime.strptime(
-                    "20" + (record.protocol_number or "")[:6], "%Y%m%d"
-                ).date()
+                record.sent_date = re.fullmatch(r"\d{17}", protocol) and (
+                    datetime.strptime("20" + protocol[:6], "%Y%m%d").date()
+                )
             except ValueError:
                 record.sent_date = False
 
@@ -345,20 +352,27 @@ class F24(models.Model):
 
     def action_reset_to_draft(self):
         # Paid without accounting entry: paid by a quietanza, maybe the wrong one
+        # Confirmed without entry: waiting for a quietanza that may never come
         self.filtered(
-            lambda r: r.state == "sent" or (r.state == "paid" and not r.move_id)
-        ).state = "draft"
+            lambda r: r.state == "sent"
+            or (r.state in ("confirmed", "paid") and not r.move_id)
+        ).write({"state": "draft", "attach_id": False})
 
     def action_confirm(self):
         """Create the accounting move of the F24."""
         for record in self:
             if not record.f24line_ids:
                 raise ValidationError(_("You cannot confirm an F24 without lines."))
-            if record.amount < 0:
+            if float_compare(record.amount, 0, precision_digits=2) < 0:
                 raise ValidationError(
                     _("The total amount of the F24 cannot be negative.")
                 )
-            if record.sent_by == "company" and not record.attach_id:
+            # Sent already: its file was frozen then, or it was sent outside Odoo
+            if (
+                record.sent_by == "company"
+                and record.state == "draft"
+                and not record.attach_id
+            ):
                 record._store_f24_file()
             if record.create_move:
                 record.action_create_move()
@@ -384,6 +398,14 @@ class F24(models.Model):
                     _(
                         "The company must have an F24 clearing account to create "
                         "the accounting move."
+                    )
+                )
+            # its residual says paid: always zero on an account never reconciled
+            if not record.company_id.l10n_it_account_f24_clearing_account_id.reconcile:
+                raise ValidationError(
+                    _(
+                        "The F24 clearing account must allow reconciliation: an "
+                        "F24 is paid when its payment is reconciled with it."
                     )
                 )
             if record.move_id:
@@ -600,8 +622,9 @@ class F24(models.Model):
         sections = dict(SECTIONS)
         if not self.f24line_ids:
             raise UserError(_("The F24 has no lines."))
-        if self.amount < 0:
+        if float_compare(self.amount, 0, precision_digits=2) < 0:
             raise UserError(_("The total amount of the F24 cannot be negative."))
+        self.company_id._l10n_it_f24_codice_fiscale()
         if not self.company_id.partner_id.is_company and not (
             self.fornitore_birth_place and self.fornitore_birth_province
         ):
@@ -666,7 +689,7 @@ class F24(models.Model):
             record += " " * 119
             record += "0" * 5
             # Company name (216)
-            record += str(company.name).ljust(60)[:60]
+            record += _an(company.name, 60)
             record += " " * 77
             record += "0" * 5
             record += " " * 77
@@ -677,19 +700,16 @@ class F24(models.Model):
             surname, name = self._person_names()
             sex = codicefiscale.get_gender(company.l10n_it_codice_fiscale)
             birth_date = codicefiscale.get_birth_date(company.l10n_it_codice_fiscale)
-            birth_place = str(self.fornitore_birth_place).ljust(40)[:40]
-            birth_province = str(self.fornitore_birth_province).ljust(2)[:2]
-
-            record += surname.ljust(24)[:24]
-            record += name.ljust(20)[:20]
+            record += _an(surname, 24)
+            record += _an(name, 20)
             record += sex
             record += birth_date.strftime("%d%m%Y")
-            record += birth_place.ljust(40)[:40]
-            record += birth_province
-            # Skip address data
-            record += " " * 82
-            # Skip giuridical person data
-            record += " " * 224
+            record += _an(self.fornitore_birth_place, 40)
+            record += _an(self.fornitore_birth_province, 2)
+            # Skip address data, its CAP numeric
+            record += " " * 77 + "0" * 5
+            # Skip giuridical person data: name, sede and domicilio, CAPs numeric
+            record += " " * 137 + "0" * 5 + " " * 77 + "0" * 5
 
         # Origin flag
         record += " "
@@ -751,9 +771,9 @@ class F24(models.Model):
         if not company.is_company:
             surname, name = self._person_names()
             # last name (438)
-            record += surname.ljust(24)[:24]
+            record += _an(surname, 24)
             # first name (462)
-            record += name.ljust(20)[:20]
+            record += _an(name, 20)
             # Birth date (482)
             record += codicefiscale.get_birth_date(
                 company.l10n_it_codice_fiscale
@@ -761,14 +781,16 @@ class F24(models.Model):
             # Sex (490)
             record += codicefiscale.get_gender(company.l10n_it_codice_fiscale)
             # Birth place (491)
-            record += self.fornitore_birth_place.ljust(25)[:25]
-            record += self.fornitore_birth_province.ljust(2)[:2]
+            record += _an(self.fornitore_birth_place, 25)
+            record += _an(self.fornitore_birth_province, 2)
+            # Company name (518), empty
+            record += " " * 55
         else:
             record += " " * 44
             record += "0" * 8
             record += " " * 28
             # Company name (518)
-            record += str(company.name).ljust(55)[:55]
+            record += _an(company.name, 55)
         # Skip coobbligato (573, 575)
         record += " " * 18
         # Filler (591)
@@ -916,8 +938,8 @@ class F24(models.Model):
         for line in lines:
             record += print_keys(line) + _cents(line.debit) + _cents(line.credit)
         record += (empty_keys + "0" * 30) * (rows - len(lines))
-        debit = sum(lines.mapped("debit"))
-        credit = sum(lines.mapped("credit"))
+        debit = round(sum(lines.mapped("debit")), 2)
+        credit = round(sum(lines.mapped("credit")), 2)
         sign = " " if not (debit or credit) else "N" if credit > debit else "P"
         return (
             record + _cents(debit) + _cents(credit) + sign + _cents(abs(debit - credit))
@@ -1035,7 +1057,7 @@ class F24Line(models.Model):
     @api.depends("debit", "credit")
     def _compute_amount(self):
         for record in self:
-            record.amount = (record.debit or 0.0) - (record.credit or 0.0)
+            record.amount = round((record.debit or 0.0) - (record.credit or 0.0), 2)
 
     @api.depends("ente_code")
     def _compute_region_code(self):
@@ -1105,6 +1127,10 @@ class F24Line(models.Model):
             if record.debit and record.credit:
                 raise ValidationError(
                     _("A line cannot have both debit and credit amounts.")
+                )
+            if (record.debit or 0) < 0 or (record.credit or 0) < 0:
+                raise ValidationError(
+                    _("A line's amount cannot be negative: put it in the other column.")
                 )
 
 

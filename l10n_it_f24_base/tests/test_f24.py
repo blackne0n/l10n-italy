@@ -12,7 +12,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, TransactionCase, tagged
 from odoo.tools.pdf import PdfFileReader
 
-from ..models.f24_pdf import f24_pdf
+from ..models.f24_pdf import _value, f24_pdf
 from ..wizards.f24_import import parse_f24_pdf
 
 CF = "12345670546"  # synthetic partita IVA, the example of l10n_it_edi
@@ -280,8 +280,9 @@ class TestF24(TransactionCase):
         download = self.env["l10n_it.f24.download"].browse(int(url.split("/")[4]))
         pdf = PdfFileReader(io.BytesIO(base64.b64decode(download.file)))
         self.assertEqual((download.name, len(pdf.pages)), ("F24.pdf", 2))
-        f24.protocol_number = "not a protocol"
-        self.assertFalse(f24.sent_date)
+        for wrong in ("not a protocol", "2612", "27013212345678901"):
+            f24.protocol_number = wrong
+            self.assertFalse(f24.sent_date, wrong)
         self.assertIsNone(doc["lines"])  # the importer skips "altri enti"
         self.assertFalse(
             self.env["ir.attachment"].search(
@@ -716,9 +717,207 @@ class TestF24(TransactionCase):
             f24._check_f24_file()  # a person needs the birth place
         f24.write({"fornitore_birth_place": "ROMA", "fornitore_birth_province": "RM"})
         f24._check_f24_file()
-        names = "Rossi".ljust(24) + "Mario".ljust(20)
+        names = "ROSSI".ljust(24) + "MARIO".ljust(20)
         self.assertEqual(f24._print_a_record()[38:82], names)
         self.assertEqual(f24._print_m_record()[437:481], names)
+        # the whole file, and the form, for a person; accents in ASCII
+        f24.fornitore_birth_place = "Forlì"
+        records = f24._get_f24_file_content().split(b"\r\n")
+        self.assertEqual([len(r) for r in records], [1898] * 4 + [0])
+        self.assertEqual(records[1][490:495], b"FORLI")
+        self.assertEqual(parse_f24_pdf(f24_pdf(f24))["vat"], "RSSMRA80A01H501U")
+
+    def test_codice_fiscale(self):
+        """The file and the print refuse a codice fiscale that is missing,
+        prefixed or of the other kind, saying so, not with a traceback."""
+        f24 = self._f24([{"codice_tributo": self.code["1001"].id, "debit": 1.0}])
+        partner = self.company.partner_id
+        for code, is_company in (
+            (False, True),
+            ("IT" + CF, True),
+            (CF, False),
+            ("RSSMRA80A01H501U", True),
+        ):
+            partner.write({"l10n_it_codice_fiscale": code, "is_company": is_company})
+            with self.assertRaisesRegex(UserError, "codice fiscale"):
+                f24._get_f24_file_content()
+
+    def test_accents_and_zero_saldo(self):
+        """Accented names fold to ASCII in the file. A saldo of zero is zero:
+        float sums of cents would make it a hair below, refused as negative,
+        with an N on Erario's saldo."""
+        self.company.partner_id.name = "Società Agricola D’Amico"
+        f24 = self._f24(
+            [
+                {"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": d}
+                for d in (100.10, 200.20)
+            ]
+            + [
+                {
+                    "codice_tributo": self.code["6099"].id,
+                    "ref_year": 2025,
+                    "credit": 300.30,
+                }
+            ]
+        )
+        self.assertEqual(f24.amount, 0)
+        content = f24._get_f24_file_content()
+        self.assertIn(b"SOCIETA AGRICOLA D'AMICO", content)
+        v = f24._print_v_record()
+        self.assertEqual(v[452:498], f"{30030:015d}{30030:015d}P{0:015d}")
+        f24.create_move = False
+        f24.action_confirm()
+        self.assertEqual(f24.state, "confirmed")
+        with self.assertRaisesRegex(ValidationError, "negative"):
+            self._f24([{"codice_tributo": self.code["1001"].id, "debit": -50.0}])
+
+    def test_unreadable_pdfs(self):
+        """Not a PDF, cut short or with a password: not an F24 document, as
+        the docstring says, never an error that stops the whole import."""
+        good = f24_pdf(self._all_sections())
+        buffer = io.BytesIO()
+        locked = canvas.Canvas(buffer, encrypt="secret")
+        locked.drawString(100, 700, "QUIETANZA")
+        locked.save()
+        for data in (b"not a pdf at all", good[: len(good) // 3], buffer.getvalue()):
+            self.assertIsNone(parse_f24_pdf(data))
+
+    def test_period_on_the_form(self):
+        """A month typed without its zero reads the same on the form as in
+        the file: 1/2026 is 01 2026, not 12 026."""
+        f24 = self._f24(
+            [
+                {
+                    "section": "inps",
+                    "office_code": "8901",
+                    "causale": "C10",
+                    "period_from": "1/2026",
+                    "debit": 25.0,
+                }
+            ]
+        )
+        line = f24.inps_line_ids
+        self.assertEqual(f24._print_v_record()[523:529], "012026")
+        self.assertEqual(
+            (_value(line, "period_from:mm"), _value(line, "period_from:aaaa")),
+            ("01", "2026"),
+        )
+
+    def test_reset_and_file(self):
+        """Reset to Draft: the file sent stays in the chatter, a new one is
+        made when it leaves draft again. Confirmed without an entry can be
+        reset. An F24 sent outside Odoo gets no file at Confirm."""
+        f24 = self._all_sections()
+        f24.action_mark_sent()
+        sent = f24.attach_id
+        f24.action_reset_to_draft()
+        self.assertFalse(f24.attach_id)
+        self.assertTrue(sent.exists())
+        f24.f24line_ids[0].debit += 1
+        f24.action_mark_sent()
+        self.assertNotEqual(f24.attach_id, sent)
+        self.assertNotEqual(f24.attach_id.raw, sent.raw)
+        f24.create_move = False
+        f24.action_confirm()
+        self.assertEqual(f24.state, "confirmed")
+        f24.action_reset_to_draft()
+        self.assertEqual(f24.state, "draft")
+        outside = self._all_sections()
+        outside.write(
+            {
+                "state": "sent",
+                "protocol_number": "27011812345678901",
+                "create_move": False,
+            }
+        )
+        outside.action_confirm()
+        self.assertFalse(outside.attach_id)
+
+    def test_paid_by_reconcile(self):
+        """Paid when its payment is reconciled with the clearing line,
+        confirmed again when unreconciled; never paid at Confirm, as it would
+        be with a clearing account that cannot be reconciled."""
+        tax, bank, clearing, loose = (
+            self.env["account.account"].create(
+                {
+                    "code": code,
+                    "name": code,
+                    "account_type": "liability_current",
+                    "reconcile": reconcile,
+                }
+            )
+            for code, reconcile in (
+                ("F24TAX", False),
+                ("F24BNK", False),
+                ("F24CLR", True),
+                ("F24LSE", False),
+            )
+        )
+        journal = self.env["account.journal"].create(
+            {"name": "F24", "code": "F24T", "type": "general"}
+        )
+        self.company.write(
+            {
+                "l10n_it_account_f24_journal_id": journal.id,
+                "l10n_it_account_f24_clearing_account_id": clearing.id,
+            }
+        )
+        line = {
+            "codice_tributo": self.code["1001"].id,
+            "ref_year": 2026,
+            "debit": 100.0,
+            "debit_account_id": tax.id,
+        }
+        f24 = self._f24([line])
+        f24.action_confirm()
+        f24.move_id.auto_post = "no"  # posted now, as on its date
+        f24.move_id.action_post()
+        payment = self.env["account.move"].create(
+            {
+                "journal_id": journal.id,
+                "date": "2027-01-18",
+                "line_ids": [
+                    Command.create({"account_id": clearing.id, "debit": 100.0}),
+                    Command.create({"account_id": bank.id, "credit": 100.0}),
+                ],
+            }
+        )
+        payment.action_post()
+        on_clearing = (f24.move_id | payment).line_ids.filtered(
+            lambda move_line: move_line.account_id == clearing
+        )
+        on_clearing.reconcile()
+        self.env.flush_all()  # as the commit does: residual sets the state
+        self.assertEqual(f24.state, "paid")
+        on_clearing.remove_move_reconcile()
+        self.env.flush_all()
+        self.assertEqual(f24.state, "confirmed")
+        self.company.l10n_it_account_f24_clearing_account_id = loose
+        with self.assertRaisesRegex(ValidationError, "reconciliation"):
+            self._f24([line]).action_confirm()
+
+    def test_multi_company(self):
+        """A user sees the F24s of the companies they work in only."""
+        other = self.env["res.company"].create({"name": "Other F24 SRL"})
+        theirs = self._all_sections().copy({"company_id": other.id})
+        clerk = self.env["res.users"].create(
+            {
+                "name": "F24 clerk",
+                "login": "f24-clerk",
+                "company_id": self.company.id,
+                "company_ids": [Command.set(self.company.ids)],
+                "groups_id": [
+                    Command.link(self.env.ref("account.group_account_user").id)
+                ],
+            }
+        )
+        F24 = self.F24.with_user(clerk)
+        self.assertFalse(F24.search([("id", "=", theirs.id)]))
+        self.assertFalse(
+            self.env["l10n_it.f24.line"]
+            .with_user(clerk)
+            .search([("f24_id", "=", theirs.id)])
+        )
 
     def test_download_pdfs(self):
         paid, to_pay = self._import(QUIETANZA), self._import(DELEGA)
