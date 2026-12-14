@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0+e-20260723\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:45+0000\n"
-"PO-Revision-Date: 2026-12-14 14:45+0000\n"
+"POT-Creation-Date: 2026-12-14 15:13+0000\n"
+"PO-Revision-Date: 2026-12-14 15:13+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -142,6 +142,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_base/models/f24.py:0
 msgid "A line cannot have both debit and credit amounts."
+msgstr ""
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "A line's amount cannot be negative: put it in the other column."
 msgstr ""
 
 #. module: l10n_it_f24_base
@@ -1263,6 +1269,14 @@ msgstr ""
 
 #. module: l10n_it_f24_base
 #. odoo-python
+#: code:addons/l10n_it_f24_base/models/company.py:0
+msgid ""
+"Set a valid codice fiscale on %s: 11 digits for a company, 16 characters for"
+" a person."
+msgstr ""
+
+#. module: l10n_it_f24_base
+#. odoo-python
 #: code:addons/l10n_it_f24_base/models/f24.py:0
 msgid "Set the birth place and province of the taxpayer."
 msgstr ""
@@ -1313,6 +1327,14 @@ msgstr ""
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Taxpayer"
+msgstr ""
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid ""
+"The F24 clearing account must allow reconciliation: an F24 is paid when its "
+"payment is reconciled with it."
 msgstr ""
 
 #. module: l10n_it_f24_base

@@ -128,7 +128,7 @@ class Writer:
 def _value(line, name):
     if ":" in name:  # a period's month or year
         name, part = name.split(":")
-        value = (line[name] or "").replace("/", "")
+        value = (line[name] or "").replace("/", "").zfill(6)
         return value[:2] if part == "mm" else value[2:]
     if name == "tax":
         return line.codice_tributo.code

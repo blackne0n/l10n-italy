@@ -205,7 +205,10 @@ def parse_f24_pdf(data):
     Returns a dict with kind (delega, quietanza, ricevuta, annullamento),
     protocol, payment_date, amount, vat, iban, file_name, intermediary,
     cancel_date and lines (None when they cannot be read)."""
-    rows = pdf_rows(data)
+    try:
+        rows = pdf_rows(data)
+    except Exception:  # not a PDF, damaged, or with a password: pdfminer's own
+        return None
     text = " ".join(token for row in rows for _x, token in row)
     match = re.search(r"IT\d\d[A-Z]\d{10}[0-9A-Z]{12}", text)
     doc = {"iban": match and match.group(0), "lines": []}

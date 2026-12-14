@@ -129,7 +129,7 @@
                         name="action_reset_to_draft"
                         string="Reset to Draft"
                         type="object"
-                        invisible="state != 'sent' and (state != 'paid' or move_id)"
+                        invisible="state != 'sent' and (state not in ('confirmed', 'paid') or move_id)"
                     />
                     <field
                         name="state"

@@ -17,6 +17,7 @@
     "external_dependencies": {"python": ["pdfminer"]},
     "data": [
         "security/ir.model.access.csv",
+        "security/f24_security.xml",
         "data/ir_sequence.xml",
         "data/f24_tribute_codes.xml",
         "data/l10n_it.f24.code.csv",
