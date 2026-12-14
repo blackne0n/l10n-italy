@@ -111,15 +111,23 @@ downloaded from its form.
 
 **Printing**
 
-"Print F24" on an F24 writes it on the Agenzia's own form, the first
-page of the Modello F24 ordinario (2013 edition,
-``data/modello_f24.pdf``, unchanged from the Agenzia's "modello e
-istruzioni" page), with what its file says: contributor and domicilio
-fiscale (the company's address), every section's rows, totals and saldi,
-the saldo finale, the payment date and the IBAN. It is written as the
-Agenzia's own F24s and the accounting programs print them: in Courier
-capitals, one character per box. Made at each click and never attached:
-the importer would read it back as a delega.
+Print → "Modello F24", on an F24 or on several selected in the list (one
+PDF, a page each), writes it on the Agenzia's own form, the first page
+of the Modello F24 ordinario (2013 edition, ``data/modello_f24.pdf``,
+unchanged from the Agenzia's "modello e istruzioni" page), with what its
+file says: contributor and domicilio fiscale (the company's address),
+every section's rows, totals and saldi, the saldo finale, the payment
+date and the IBAN. It is written as the Agenzia's own F24s and the
+accounting programs print them: in Courier capitals, one character per
+box, and its protocol on top as on the Agenzia's copies. Made at each
+click and never attached: the importer would read it back as a delega.
+
+**Searching**
+
+The search box finds an F24 by its number or its protocol. "Sent On" is
+the day its protocol was given (the protocol starts with it); a paid F24
+was paid on its payment date, so "Paid" with a "Payment Date" period
+lists those paid then.
 
 Known issues / Roadmap
 ======================

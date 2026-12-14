@@ -1,6 +1,7 @@
 import base64
 import re
 import unicodedata
+from datetime import datetime
 
 from dateutil.relativedelta import relativedelta
 from stdnum.it import codicefiscale
@@ -116,6 +117,12 @@ class F24(models.Model):
         "but no file is generated.",
     )
     protocol_number = fields.Char(tracking=True, copy=False)
+    sent_date = fields.Date(
+        string="Sent On",
+        compute="_compute_sent_date",
+        store=True,
+        help="The day its protocol was given: the protocol starts with it " "(YYMMDD).",
+    )
     date = fields.Date(
         required=True,
         default=fields.Date.context_today,
@@ -291,6 +298,16 @@ class F24(models.Model):
                 record.amount = sum(record.f24line_ids.mapped("amount"))
             else:
                 record.amount = record.amount
+
+    @api.depends("protocol_number")
+    def _compute_sent_date(self):
+        for record in self:
+            try:
+                record.sent_date = datetime.strptime(
+                    "20" + (record.protocol_number or "")[:6], "%Y%m%d"
+                ).date()
+            except ValueError:
+                record.sent_date = False
 
     @api.depends(
         "state", "move_id.line_ids.amount_residual", "move_id.line_ids.currency_id"
@@ -541,10 +558,13 @@ class F24(models.Model):
     def action_print_f24_pdf(self):
         """This F24 on the Agenzia's form, made now: never attached, as the
         importer would read it back as a delega. Refused as the file is: a
-        section with more lines than the form's rows would lose some."""
-        self.ensure_one()
-        self._check_f24_file()
-        return self._download(f"{self.name.replace('/', '-')}.pdf", f24_pdf(self))
+        section with more lines than the form's rows would lose some. Several
+        F24s give one PDF, a page each."""
+        for f24 in self:
+            f24._check_f24_file()
+        if len(self) == 1:
+            return self._download(f"{self.name.replace('/', '-')}.pdf", f24_pdf(self))
+        return self._download("F24.pdf", merge_pdf([f24_pdf(f24) for f24 in self]))
 
     def _download(self, name, data):
         download = self.env["l10n_it.f24.download"].create(

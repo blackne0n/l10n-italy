@@ -17,6 +17,7 @@
                 <field name="payment_date" />
                 <field name="amount" sum="Total" />
                 <field name="protocol_number" optional="show" />
+                <field name="sent_date" optional="show" />
                 <field name="sent_by" optional="show" />
                 <field name="date" optional="hide" />
                 <field name="activity_ids" widget="list_activity" optional="show" />
@@ -37,9 +38,13 @@
         <field name="model">l10n_it.f24</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" />
-                <field name="description" />
+                <field
+                    name="name"
+                    string="F24 or Protocol"
+                    filter_domain="['|', ('name', 'ilike', self), ('protocol_number', 'ilike', self)]"
+                />
                 <field name="protocol_number" />
+                <field name="description" />
                 <field
                     name="f24line_ids"
                     string="Tax Code"
@@ -65,6 +70,7 @@
                 />
                 <separator />
                 <filter name="payment_date" string="Payment Date" date="payment_date" />
+                <filter name="sent_date" string="Sent On" date="sent_date" />
                 <group>
                     <filter
                         name="group_state"
@@ -75,6 +81,11 @@
                         name="group_month"
                         string="Payment Month"
                         context="{'group_by': 'payment_date:month'}"
+                    />
+                    <filter
+                        name="group_sent_month"
+                        string="Sent Month"
+                        context="{'group_by': 'sent_date:month'}"
                     />
                 </group>
             </search>
@@ -115,12 +126,6 @@
                         invisible="sent_by != 'company' or state == 'draft'"
                     />
                     <button
-                        name="action_print_f24_pdf"
-                        string="Print F24"
-                        type="object"
-                        help="This F24 on the Agenzia's form (Modello F24), as a PDF."
-                    />
-                    <button
                         name="action_reset_to_draft"
                         string="Reset to Draft"
                         type="object"
@@ -152,6 +157,7 @@
                             />
                             <field name="sent_by" readonly="state != 'draft'" />
                             <field name="protocol_number" />
+                            <field name="sent_date" invisible="not sent_date" />
                             <field
                                 name="file_name"
                                 invisible="sent_by != 'company'"
@@ -630,6 +636,16 @@
                 <field name="l10n_it_is_f24_payment" />
             </xpath>
         </field>
+    </record>
+
+    <!-- Print menu, list and form: on the Agenzia's form, one page an F24 -->
+    <record id="action_l10n_it_f24_print" model="ir.actions.server">
+        <field name="name">Modello F24</field>
+        <field name="model_id" ref="model_l10n_it_f24" />
+        <field name="binding_model_id" ref="model_l10n_it_f24" />
+        <field name="binding_type">report</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_print_f24_pdf()</field>
     </record>
 
     <record id="action_l10n_it_f24_download_quietanze" model="ir.actions.server">
