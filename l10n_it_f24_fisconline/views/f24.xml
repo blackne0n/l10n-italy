@@ -57,14 +57,14 @@
     </record>
 
     <record id="action_quietanze" model="ir.actions.act_url">
-        <field name="name">F24 Quietanze</field>
+        <field name="name">F24 Fisconline</field>
         <field name="url">/l10n_it_f24_fisconline/quietanze</field>
         <field name="target">self</field>
     </record>
 
     <menuitem
         id="menu_quietanze"
-        name="F24 Quietanze"
+        name="F24 Fisconline"
         parent="account.menu_finance_entries"
         action="action_quietanze"
         groups="account.group_account_manager"

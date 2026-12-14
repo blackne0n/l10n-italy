@@ -35,10 +35,12 @@ delle Entrate con un'utenza Fisconline, senza Desktop Telematico, e ne
 legge la ricevuta. Il controllo è quello di SOGEI (port Python,
 pacchetto ``pyf24``); i file di SOGEI (plugin di controllo, ``macro``,
 impostazioni di File Internet) sono scaricati dal sito di aggiornamento
-dell'Agenzia. Password e PIN si digitano a ogni invio e non sono mai
-salvati. Dopo l'invio la ricevuta è cercata sul portale per 30 minuti:
-accettato (ELABORATO) o scartato (SCARTATO, con il motivo: l'F24 torna
-in bozza per essere corretto e reinviato).
+dell'Agenzia. Password e PIN si digitano a ogni invio; l'utenza si salva
+solo se richiesto, cifrata con una chiave del file di configurazione del
+server, per la ricevuta e l'import notturno (mai il PIN del
+contribuente). Dopo l'invio la ricevuta è cercata sul portale per 30
+minuti: accettato (ELABORATO) o scartato (SCARTATO, con il motivo: l'F24
+torna in bozza per essere corretto e reinviato).
 
 **English**
 
@@ -47,7 +49,9 @@ Agenzia delle Entrate with a Fisconline login, without Desktop
 Telematico, and reads their receipt. The check is SOGEI's own (Python
 port, package ``pyf24``); SOGEI's files (checker plugin, ``macro``, File
 Internet settings) are downloaded from the Agenzia's update site. The
-password and the PINs are typed at each send and never stored. After the
+password and the PINs are typed at each send; the login is saved only
+when asked, encrypted with a key of the server's configuration file, for
+the receipt and the nightly import (never the taxpayer's PIN). After the
 send the receipt is searched on the portal for 30 minutes: accepted
 (ELABORATO) or rejected (SCARTATO, with its reason: the F24 goes back to
 draft to be fixed and sent again).
@@ -85,6 +89,16 @@ Configuration
   versions it was verified on: after a SOGEI release that pyF24 does not
   know yet, check and send stop with that message until pyF24 is
   updated.
+- To save a login, the server's ``odoo.conf`` needs a key, generated on
+  that server and kept out of the database:
+  ``python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"``
+  and, in ``[options]``, ``f24_fisconline_key = <that key>``. Each
+  server its own key, and none on a copy for tests: a copy of the
+  database then holds logins nobody can read (they are skipped, never
+  sent anywhere). A neutralized database (``odoo-bin neutralize``) loses
+  its saved logins. The key and the database together give the login:
+  whoever can read both can log in as that user and, when the login's
+  PIN is also the taxpayer's, send F24s.
 - The Fisconline login must be the taxpayer or work on its behalf
   ("incaricato"), for both the upload and the portal.
 - The receipt check runs in the Odoo worker that sent the F24, for 30
@@ -131,9 +145,10 @@ The receipt decides:
 | none in 30 minutes      | Received         | the **F24 Receipt**     |
 |                         |                  | activity, scheduled at  |
 |                         |                  | the send, stays:        |
-|                         |                  | **Check Receipt** asks  |
-|                         |                  | for the login and       |
-|                         |                  | searches again          |
+|                         |                  | **Check Receipt**       |
+|                         |                  | searches again, with    |
+|                         |                  | the saved login or one  |
+|                         |                  | it asks for             |
 +-------------------------+------------------+-------------------------+
 
 When the upload's outcome is unknown (a timeout, a broken reply) the F24
@@ -149,16 +164,29 @@ same payments again unless the receipt rejected them.
 Quietanze come from the Cassetto fiscale ("Elenco modelli F24"), a few
 days after the bank's debit:
 
-- **Accounting > F24 Quietanze** asks for the Fisconline login and
-  imports, through the F24 importer, the quietanze of the last 60 days
-  that no F24 holds yet: the F24 with their protocol (or, without one,
-  their payment date and amount) becomes Paid when it has no accounting
-  entry, and stops awaiting a receipt. A quietanza of an F24 nobody
-  tracked creates it.
+- **Accounting > F24 Fisconline** imports, with the saved login or one
+  it asks for, through the F24 importer, the quietanze of the last 60
+  days that no F24 holds yet: the F24 with their protocol (or, without
+  one, their payment date and amount) becomes Paid when it has no
+  accounting entry, and stops awaiting a receipt. A quietanza of an F24
+  nobody tracked creates it.
 - Every receipt check does the same at its end, with its session.
-- Each night, without logging in, an **F24 Quietanza** activity goes on
-  every sent F24 whose payment date is 5 days past and that has no
-  quietanza; its note links to the import page.
+- Each night, an **F24 Quietanza** activity goes on every sent F24 whose
+  payment date is 5 days past and that has no quietanza; its note links
+  to the import page.
+
+Saving the login: every login page has **Save this login** (and **import
+receipts and quietanze with it every night**). The login, its password
+and its PIN are saved once the portal accepts them, encrypted; the
+taxpayer's PIN never is. Then **Check Receipt** starts without a page,
+the import page runs with it, and, if asked, each night logs in once per
+company: the receipts still awaited, then the new quietanze. A refused
+login is forgotten at once (the Agenzia locks an account after repeated
+refusals; an expired password is the likely cause) and an activity asks
+whoever saved it to save it again; a portal that does not answer is
+tried the next night. **Accounting > F24 Fisconline** shows the saved
+login, the last night's outcome, and stops the nightly import or forgets
+the login.
 
 Known issues / Roadmap
 ======================
@@ -173,8 +201,9 @@ Known issues / Roadmap
 - It needs pyF24's ``fetch.checker()`` and ``fetch.fileinternet()``
   (branch ``send``): a pyF24 that bundles SOGEI's files instead needs
   ``sogei_files()`` changed.
-- The nightly check does not import: that needs a login, and this module
-  stores no password and no PIN.
+- The nightly import was never run against the portal: what it answers
+  for an expired password, and whether a nightly login ends a session
+  open in a browser, are not known.
 - Seen live on 12/12/2026 only by research scripts: the Cassetto's
   default list (``Ric=VERS``). This module asks for
   ``Ric=F24&Anno=YYYY``, the year links of that page, and reads the PDF

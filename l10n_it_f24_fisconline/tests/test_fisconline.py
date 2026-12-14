@@ -5,17 +5,21 @@ from unittest.mock import Mock, create_autospec, patch
 
 import f24
 import requests
+from cryptography.fernet import Fernet
 from f24 import send as f24_send
 from f24.api import Diagnostic, Result
 
 from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
+from odoo.modules.neutralize import get_neutralization_queries
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
+from odoo.tools import config
 
 from odoo.addons.l10n_it_f24_base.tests.test_f24 import quietanza
 
+from ..models.company import KEY_OPTION
 from ..models.f24 import QUIETANZA_ACTIVITY, RECEIPT_ACTIVITY, sogei_files
-from ..portal import Portal, PortalError, parse_quietanze
+from ..portal import LoginRefused, Portal, PortalError, parse_quietanze
 
 MODULE = "odoo.addons.l10n_it_f24_fisconline.models.f24"
 CF = "12345670546"  # synthetic partita IVA
@@ -33,6 +37,8 @@ LOGIN = {
     "login_pin": "1111111111",
 }
 SECRETS = {**LOGIN, "file_pin": "2222222222"}
+SAVED = ("RSSMRA80A01H501U", "Never-Stored-1", "1111111111")
+KEY = Fernet.generate_key().decode()  # this server's key, in odoo.conf
 
 
 def row(state="ELABORATO", protocol=PROTOCOL, name="x.fcf", **values):
@@ -141,6 +147,17 @@ class Common:
                 }
             )
             .with_user(cls.manager)
+        )
+
+    def _key(self, key=KEY):
+        patcher = patch.dict(config.options, {KEY_OPTION: key})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _save(self, nightly=True):
+        self._key()
+        self.company.with_user(self.manager)._fisconline_save_login(
+            *LOGIN.values(), nightly=nightly
         )
 
 
@@ -454,11 +471,11 @@ class TestFisconline(Common, TransactionCase):
         due = self.env.ref(QUIETANZA_ACTIVITY)
         # older than an import looks: an activity nothing would clear
         self.f24.payment_date = fields.Date.today() - datetime.timedelta(days=90)
-        self.f24._cron_fisconline_quietanze()
+        self.f24._cron_fisconline()
         self.assertNotIn(due, self.f24.activity_ids.activity_type_id)
         self.f24.payment_date = fields.Date.today() - datetime.timedelta(days=10)
-        self.f24._cron_fisconline_quietanze()
-        self.f24._cron_fisconline_quietanze()
+        self.f24._cron_fisconline()
+        self.f24._fisconline_quietanze_due()
         self.assertEqual(
             len(self.f24.activity_ids.filtered(lambda a: a.activity_type_id == due)), 1
         )
@@ -470,8 +487,119 @@ class TestFisconline(Common, TransactionCase):
             FakePortal(paid=[paid_row()], pdf=quietanza()), self.company
         )
         self.assertNotIn(due, self.f24.activity_ids.activity_type_id)
-        self.f24._cron_fisconline_quietanze()
+        self.f24._fisconline_quietanze_due()
         self.assertNotIn(due, self.f24.activity_ids.activity_type_id)
+
+    def test_saved_login(self):
+        """Encrypted with the configured key, readable by the system only,
+        skipped (and kept) under another key."""
+        for key in ("", "not a key"):
+            self._key(key)
+            with self.assertRaisesRegex(UserError, KEY_OPTION):
+                self.company._fisconline_save_login(*LOGIN.values())
+        self._save()
+        self.env.flush_all()
+        self.env.cr.execute(
+            "SELECT l10n_it_f24_fisconline_secret FROM res_company WHERE id = %s",
+            [self.company.id],
+        )
+        raw = self.env.cr.fetchone()[0]
+        self.assertTrue(raw)
+        for secret in SAVED:
+            self.assertNotIn(secret, raw)
+        self.assertEqual(self.company._fisconline_saved_login(), SAVED)
+        self.assertEqual(self.company.l10n_it_f24_fisconline_saved_uid, self.manager)
+        with self.assertRaises(AccessError):
+            self.company.with_user(self.manager).read(["l10n_it_f24_fisconline_secret"])
+        self._key(Fernet.generate_key().decode())  # a copy on another server
+        self.assertIsNone(self.company._fisconline_saved_login())
+        self.assertTrue(self.company.l10n_it_f24_fisconline_saved)
+
+    def test_neutralize(self):
+        self._save()
+        self.env.flush_all()
+        for query in get_neutralization_queries(["l10n_it_f24_fisconline"]):
+            self.env.cr.execute(query)
+        self.company.invalidate_recordset()
+        self.assertFalse(self.company.l10n_it_f24_fisconline_saved)
+        self.assertIsNone(self.company._fisconline_saved_login())
+
+    def test_receipt_saved_login(self):
+        """Check Receipt asks for a login only when none is saved."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.assertEqual(
+            self.f24.action_fisconline_receipt()["type"], "ir.actions.act_url"
+        )
+        self._save(nightly=False)
+        with patch.object(type(self.f24), "_fisconline_watch") as watch:
+            action = self.f24.action_fisconline_receipt()
+        watch.assert_called_once_with(*SAVED)
+        self.assertEqual(action["tag"], "display_notification")
+
+    def _nightly(self, portal):
+        with patch(f"{MODULE}.Portal", return_value=portal):
+            self.env["l10n_it.f24"]._cron_fisconline()  # as the cron: OdooBot
+
+    def test_nightly(self):
+        """One login per company: the receipts awaited, the quietanze."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self._save()
+        portal = FakePortal([row()], paid=[paid_row()], pdf=quietanza())
+        portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
+        self._nightly(portal)
+        portal.login.assert_called_once_with(*SAVED)
+        portal.work_for.assert_called_once_with(CF)
+        portal.logout.assert_called_once()
+        self.assertEqual(self.f24.fisconline_state, "accepted")
+        self.assertTrue(
+            self.env["l10n_it.f24"].search([("protocol_number", "=", PAID)])
+        )
+        self.assertIn(
+            "1 receipts awaited, 1 quietanze imported",
+            self.company.l10n_it_f24_fisconline_log,
+        )
+        self.company.l10n_it_f24_fisconline_nightly = False  # asked for, or none
+        portal.login.reset_mock()
+        self._nightly(portal)
+        portal.login.assert_not_called()
+
+    def test_nightly_rejection(self):
+        """A rejection found at night lands on a person, not on OdooBot."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.f24.activity_ids.unlink()
+        self._save()
+        rejected = row("SCARTATO", codiceScarto=3, descrizioneScarto="Codice errato")
+        portal = FakePortal([rejected])
+        portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
+        self._nightly(portal)
+        self.assertEqual(self.f24.fisconline_state, "rejected")
+        self.assertEqual(self.f24.activity_ids.user_id, self.manager)
+
+    def test_nightly_login_refused(self):
+        """Refused: forgotten at once, as a retry counts toward the lockout,
+        and whoever saved it is told. Unreachable: kept for the next night."""
+        self._save()
+        down = requests.ConnectionError("portal down")
+        with (
+            patch.object(Portal, "login", side_effect=down) as login,
+            patch.object(Portal, "logout"),
+        ):
+            self.env["l10n_it.f24"]._cron_fisconline()
+        self.assertEqual(self.company._fisconline_saved_login(), SAVED)
+        self.assertIn("portal down", self.company.l10n_it_f24_fisconline_log)
+        refused = LoginRefused("Fisconline login refused (HTTP 200) {'code': 'X'}")
+        with (
+            patch.object(Portal, "login", side_effect=refused) as login,
+            patch.object(Portal, "logout"),
+        ):
+            self.env["l10n_it.f24"]._cron_fisconline()
+            self.env["l10n_it.f24"]._cron_fisconline()
+        self.assertEqual(login.call_count, 1)
+        self.assertFalse(self.company.l10n_it_f24_fisconline_saved)
+        self.assertIsNone(self.company._fisconline_saved_login())
+        activity = self.company.partner_id.activity_ids
+        self.assertEqual(activity.user_id, self.manager)
+        self.assertIn("refused", activity.summary)
 
 
 @tagged("post_install", "-at_install")
@@ -484,11 +612,24 @@ class TestPortal(TransactionCase):
             patch.object(portal.http, "get"),
             patch.object(portal.http, "post", return_value=response) as post,
         ):
-            with self.assertRaises(PortalError) as raised:
+            with self.assertRaises(LoginRefused) as raised:
                 portal.login(*LOGIN.values())
         self.assertIn("INVALID_CREDENTIALS", str(raised.exception))
         self.assertNotIn("Never-Stored-1", str(raised.exception))
         self.assertEqual(post.call_args.kwargs["json"]["username"], "RSSMRA80A01H501U")
+
+    def test_login_outage(self):
+        """An outage's page is not a refusal: the saved login stays."""
+        response = Mock(ok=False, status_code=503, headers={})
+        response.json.side_effect = ValueError("an HTML page")
+        portal = Portal()
+        with (
+            patch.object(portal.http, "get"),
+            patch.object(portal.http, "post", return_value=response),
+        ):
+            with self.assertRaises(PortalError) as raised:
+                portal.login(*LOGIN.values())
+        self.assertNotIsInstance(raised.exception, LoginRefused)
 
     def test_cassetto_list_page(self):
         """Only the list page counts: a login or error page served with 200
@@ -551,7 +692,7 @@ class TestPage(Common, HttpCase):
         self.authenticate("f24manager", "f24manager")
         url = "/l10n_it_f24_fisconline/quietanze"
         page = self.url_open(url)
-        self.assertIn("Quietanze of", page.text)
+        self.assertIn("Fisconline of", page.text)
         self.assertNotIn('name="file_pin"', page.text)
         token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
         model = type(self.env["l10n_it.f24"])
@@ -567,3 +708,38 @@ class TestPage(Common, HttpCase):
         self.assertIn("not an F24 of this company", reply.text)
         self.assertNotIn("Never-Stored-1", reply.text)
         self.assertEqual(imported.call_args.args[1:], tuple(LOGIN.values()))
+
+    def test_save_login_page(self):
+        """Saved only once the portal accepted it; then no login is asked,
+        until it is forgotten. Without a key, nothing is done."""
+        self.authenticate("f24manager", "f24manager")
+        url = "/l10n_it_f24_fisconline/quietanze"
+        token = re.search(
+            r'name="csrf_token" value="([^"]+)"', self.url_open(url).text
+        )[1]
+        form = {"csrf_token": token, "user": LOGIN["login"], **LOGIN, "save": "on"}
+        model = type(self.env["l10n_it.f24"])
+        with patch.object(
+            model,
+            "_fisconline_import_quietanze",
+            return_value=(self.env[model._name], []),
+        ) as imported:
+            self._key("")
+            reply = self.url_open(url, data=form)
+            self.assertIn(KEY_OPTION, reply.text)
+            imported.assert_not_called()
+            self._key()
+            self.url_open(url, data={**form, "nightly": "on"})
+            self.assertEqual(self.company._fisconline_saved_login(), SAVED)
+            self.assertTrue(self.company.l10n_it_f24_fisconline_nightly)
+            page = self.url_open(url).text
+            self.assertIn("saved on", page)
+            self.assertNotIn('name="password"', page)
+            self.assertNotIn("Never-Stored-1", page)
+            self.url_open(url, data={"csrf_token": token})
+            self.assertEqual(imported.call_args.args[1:], SAVED)
+        self.url_open(url, data={"csrf_token": token, "nightly_set": "off"})
+        self.assertFalse(self.company.l10n_it_f24_fisconline_nightly)
+        self.url_open(url, data={"csrf_token": token, "forget": "1"})
+        self.assertFalse(self.company.l10n_it_f24_fisconline_saved)
+        self.assertIn('name="password"', self.url_open(url).text)

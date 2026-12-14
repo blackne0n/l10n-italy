@@ -7,8 +7,9 @@
 - It needs pyF24's `fetch.checker()` and `fetch.fileinternet()` (branch
   `send`): a pyF24 that bundles SOGEI's files instead needs `sogei_files()`
   changed.
-- The nightly check does not import: that needs a login, and this module
-  stores no password and no PIN.
+- The nightly import was never run against the portal: what it answers
+  for an expired password, and whether a nightly login ends a session open
+  in a browser, are not known.
 - Seen live on 12/12/2026 only by research scripts: the Cassetto's default
   list (`Ric=VERS`). This module asks for `Ric=F24&Anno=YYYY`, the year links
   of that page, and reads the PDF link of each row in the list it just

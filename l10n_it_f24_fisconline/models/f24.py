@@ -2,8 +2,9 @@
 """Check, prepare and send an F24 to the Agenzia delle Entrate with pyF24,
 then watch the portal for its receipt.
 
-The Fisconline password and the PINs are method arguments only: never
-stored, logged or shown. pyF24 refuses a second send of the same payments
+The Fisconline password and the PINs are method arguments, never logged or
+shown; a login is stored only when asked, encrypted (see res.company), for
+Check Receipt and the nightly import. pyF24 refuses a second send of the same payments
 through its ledger (~/.local/state/f24/sent.jsonl of the Odoo user, shared by
 every database of the host); the "sending" state committed before the upload
 blocks a second send from Odoo as well."""
@@ -22,7 +23,7 @@ from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.l10n_it_f24_base.wizards.f24_import import parse_f24_pdf
 
-from ..portal import Portal, PortalError
+from ..portal import LoginRefused, Portal, PortalError
 
 _logger = logging.getLogger(__name__)
 
@@ -143,7 +144,25 @@ class F24(models.Model):
         return self._fisconline_page("send")
 
     def action_fisconline_receipt(self):
-        return self._fisconline_page("receipt")
+        """With a saved login, start the watch now; without, ask for one."""
+        self.ensure_one()
+        login = self.company_id._fisconline_saved_login()
+        if not login:
+            return self._fisconline_page("receipt")
+        self._fisconline_watch(*login)
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("Receipt check started"),
+                "message": _(
+                    "With the saved login, for %s minutes: the result goes in "
+                    "the chatter."
+                )
+                % WATCH_MINUTES,
+                "type": "info",
+            },
+        }
 
     def action_fisconline_lost(self):
         """The upload's outcome was unknown and the portal shows no receipt:
@@ -252,7 +271,24 @@ class F24(models.Model):
         dies with its worker."""
         self._store_f24_file()
         self.action_mark_sent()
-        self.activity_schedule(RECEIPT_ACTIVITY, user_id=self.env.uid)
+        self.activity_schedule(RECEIPT_ACTIVITY, user_id=self._fisconline_assignee())
+
+    def _fisconline_assignee(self):
+        """Who gets this F24's activities: whoever acts now, else whoever saved
+        the login, else its creator. An accountant, never the cron's bot; none
+        of them: the activity type's default."""
+        for user in (
+            self.env.user,
+            self.company_id.l10n_it_f24_fisconline_saved_uid,
+            self.create_uid,
+        ):
+            if (
+                user
+                and not user._is_superuser()
+                and user.has_group("account.group_account_user")
+            ):
+                return user.id
+        return False
 
     def _fisconline_commit(self):
         # The upload cannot be rolled back: what it did must outlive a later
@@ -421,10 +457,78 @@ class F24(models.Model):
         return self.filtered(lambda f: f.state == "paid" or f.id in named)
 
     @api.model
-    def _cron_fisconline_quietanze(self):
-        """Nightly, without a login: an activity on each F24 whose quietanza
-        the Cassetto should show by now, within what an import looks at. Its
-        note links to the import page."""
+    def _cron_fisconline(self):
+        """Nightly: with each saved login asked for it, the receipts awaited
+        and the new quietanze; then, for every company, an activity on each
+        F24 whose quietanza the Cassetto should show by now."""
+        companies = self.env["res.company"].search(
+            [("l10n_it_f24_fisconline_nightly", "=", True)]
+        )
+        for company in companies:
+            try:
+                with self.env.cr.savepoint():
+                    self.with_company(company)._fisconline_nightly(company)
+            except Exception:  # the next company still runs
+                _logger.exception("%s: nightly Fisconline import failed", company.name)
+        self._fisconline_quietanze_due()
+
+    @api.model
+    def _fisconline_nightly(self, company):
+        login = company._fisconline_saved_login()
+        if not login:
+            return
+        now = fields.Datetime.now()
+        portal = Portal()
+        try:
+            portal.login(*login)
+        except LoginRefused as error:
+            # never again with this login: the Agenzia locks after a few
+            company._fisconline_forget_login(f"{now}: {error}")
+            company.partner_id.activity_schedule(
+                "mail.mail_activity_data_todo",
+                summary=_("Fisconline login refused: save it again"),
+                note=_(
+                    "The nightly import's saved login was refused, so it was "
+                    "forgotten (an expired password?). %s"
+                )
+                % error,
+                user_id=company.l10n_it_f24_fisconline_saved_uid.id,
+            )
+            return
+        except (PortalError, requests.RequestException) as error:  # next night
+            company.sudo().l10n_it_f24_fisconline_log = f"{now}: {error}"
+            return
+        try:
+            portal.work_for(
+                codicefiscale.compact(company.partner_id.l10n_it_codice_fiscale)
+            )
+            awaited = self.search(
+                [
+                    ("company_id", "=", company.id),
+                    ("fisconline_state", "in", ("sending", "unknown", "received")),
+                ]
+            )
+            for f24 in awaited:
+                f24._fisconline_poll(portal)
+            done, notes = self._fisconline_quietanze(portal, company)
+            log = _(
+                "%(now)s: %(receipts)s receipts awaited, %(done)s quietanze imported"
+            ) % {
+                "now": now,
+                "receipts": len(awaited),
+                "done": len(done),
+            }
+            company.sudo().l10n_it_f24_fisconline_log = "; ".join([log, *notes])
+        except (PortalError, requests.RequestException) as error:
+            company.sudo().l10n_it_f24_fisconline_log = f"{now}: {error}"
+        finally:
+            portal.logout()
+
+    @api.model
+    def _fisconline_quietanze_due(self):
+        """Without a login: an activity on each F24 whose quietanza the
+        Cassetto should show by now, within what an import looks at. Its note
+        links to the import page."""
         today = fields.Date.context_today(self)
         due = self.search(
             [
@@ -437,11 +541,8 @@ class F24(models.Model):
         kind = self.env.ref(QUIETANZA_ACTIVITY)
         for f24 in due - due._fisconline_quietanza_held():
             if kind not in f24.activity_ids.activity_type_id:
-                user = f24.create_uid
-                # a bot or a user without access: the activity type's default
                 f24.activity_schedule(
-                    QUIETANZA_ACTIVITY,
-                    user_id=user.has_group("account.group_account_user") and user.id,
+                    QUIETANZA_ACTIVITY, user_id=f24._fisconline_assignee()
                 )
 
     def _fisconline_poll(self, portal, last=False):
@@ -515,7 +616,7 @@ class F24(models.Model):
                 self.activity_schedule(
                     "mail.mail_activity_data_todo",
                     summary=_("F24: %s payments refused, see the receipt") % refused,
-                    user_id=self.env.uid,
+                    user_id=self._fisconline_assignee(),
                 )
             return
         if row["statoElaborazione"] == "ELABORATO":
@@ -533,5 +634,5 @@ class F24(models.Model):
         self.activity_schedule(
             "mail.mail_activity_data_todo",
             summary=_("F24 rejected: %s") % values["reason"],
-            user_id=self.env.uid,
+            user_id=self._fisconline_assignee(),
         )

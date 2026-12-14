@@ -45,6 +45,11 @@ class PortalError(Exception):
     """The portal refused a call. Its text never carries a credential."""
 
 
+class LoginRefused(PortalError):
+    """The portal read the login and refused it: the same login again would
+    count toward the Agenzia's lockout."""
+
+
 class Portal:
     def __init__(self, timeout=60):
         self.http = requests.Session()
@@ -77,9 +82,9 @@ class Portal:
         body = _json(r)
         if not (r.ok and body.get("success")):
             detail = {k: body[k] for k in ("code", "error", "message") if k in body}
-            raise PortalError(
-                f"Fisconline login refused (HTTP {r.status_code}) {detail}"
-            )
+            # an answer of the login service, not an outage's page
+            error = LoginRefused if body and r.status_code < 500 else PortalError
+            raise error(f"Fisconline login refused (HTTP {r.status_code}) {detail}")
 
     def work_for(self, cf):
         """Switch the working profile to taxpayer `cf`, as the portal's

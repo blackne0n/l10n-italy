@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo noupdate="1">
-    <!-- No login: it only says which quietanze the Cassetto should show by now -->
+    <!-- With each saved login asked for it: receipts and quietanze; then reminders -->
     <record id="cron_quietanze" model="ir.cron">
-        <field name="name">F24: quietanze due in the Cassetto fiscale</field>
+        <field name="name">F24: receipts and quietanze from Fisconline</field>
         <field name="model_id" ref="l10n_it_f24_base.model_l10n_it_f24" />
         <field name="state">code</field>
-        <field name="code">model._cron_fisconline_quietanze()</field>
+        <field name="code">model._cron_fisconline()</field>
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
         <field

@@ -15,7 +15,7 @@ The receipt decides:
 |---------|------------------|-----|
 | ELABORATO | Accepted | stays Sent: the bank debits it on the payment date, the quietanza proves it; if only some of its payments were refused, an activity says so |
 | SCARTATO, or every payment refused | Rejected | back to Draft, protocol removed; the reason is in the chatter and in an activity; it can be fixed and sent again |
-| none in 30 minutes | Received | the **F24 Receipt** activity, scheduled at the send, stays: **Check Receipt** asks for the login and searches again |
+| none in 30 minutes | Received | the **F24 Receipt** activity, scheduled at the send, stays: **Check Receipt** searches again, with the saved login or one it asks for |
 
 When the upload's outcome is unknown (a timeout, a broken reply) the F24 is
 Sent with state Outcome Unknown and cannot be sent again: the receipt check
@@ -30,12 +30,25 @@ unless the receipt rejected them.
 Quietanze come from the Cassetto fiscale ("Elenco modelli F24"), a few days
 after the bank's debit:
 
-- **Accounting > F24 Quietanze** asks for the Fisconline login and imports,
+- **Accounting > F24 Fisconline** imports, with the saved login or one it
+  asks for,
   through the F24 importer, the quietanze of the last 60 days that no F24
   holds yet: the F24 with their protocol (or, without one, their payment date
   and amount) becomes Paid when it has no accounting entry, and stops
   awaiting a receipt. A quietanza of an F24 nobody tracked creates it.
 - Every receipt check does the same at its end, with its session.
-- Each night, without logging in, an **F24 Quietanza** activity goes on every
-  sent F24 whose payment date is 5 days past and that has no quietanza; its
-  note links to the import page.
+- Each night, an **F24 Quietanza** activity goes on every sent F24 whose
+  payment date is 5 days past and that has no quietanza; its note links to
+  the import page.
+
+Saving the login: every login page has **Save this login** (and **import
+receipts and quietanze with it every night**). The login, its password and
+its PIN are saved once the portal accepts them, encrypted; the taxpayer's PIN
+never is. Then **Check Receipt** starts without a page, the import page runs
+with it, and, if asked, each night logs in once per company: the receipts
+still awaited, then the new quietanze. A refused login is forgotten at once
+(the Agenzia locks an account after repeated refusals; an expired password
+is the likely cause) and an activity asks whoever saved
+it to save it again; a portal that does not answer is tried the next night.
+**Accounting > F24 Fisconline** shows the saved login, the last night's
+outcome, and stops the nightly import or forgets the login.

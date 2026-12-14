@@ -16,6 +16,16 @@
   `~/.cache/f24` of the user running Odoo. pyF24 accepts only the versions it
   was verified on: after a SOGEI release that pyF24 does not know yet, check
   and send stop with that message until pyF24 is updated.
+- To save a login, the server's `odoo.conf` needs a key, generated on that
+  server and kept out of the database:
+  `python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
+  and, in `[options]`, `f24_fisconline_key = <that key>`. Each server its
+  own key, and none on a copy for tests: a copy of the database then holds
+  logins nobody can read (they are skipped, never sent anywhere). A
+  neutralized database (`odoo-bin neutralize`) loses its saved logins. The
+  key and the database together give the login: whoever can read both can
+  log in as that user and, when the login's PIN is also the taxpayer's, send
+  F24s.
 - The Fisconline login must be the taxpayer or work on its behalf
   ("incaricato"), for both the upload and the portal.
 - The receipt check runs in the Odoo worker that sent the F24, for 30
