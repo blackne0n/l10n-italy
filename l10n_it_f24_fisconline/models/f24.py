@@ -576,6 +576,9 @@ class F24(models.Model):
         for company in companies:
             login = company._fisconline_saved_login()
             if not login:
+                company.sudo().l10n_it_f24_fisconline_log = (
+                    f"{fields.Datetime.now()}: {company._fisconline_unreadable()}"
+                )
                 continue
             try:  # outside the savepoint: a refused login is forgotten, committed
                 portal = self._fisconline_portal(company, *login)

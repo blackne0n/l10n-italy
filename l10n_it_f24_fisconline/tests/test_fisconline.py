@@ -1,5 +1,6 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 import datetime
+import json
 import re
 from unittest.mock import Mock, create_autospec, patch
 
@@ -17,7 +18,7 @@ from odoo.tools import config
 
 from odoo.addons.l10n_it_f24_base.tests.test_f24 import quietanza
 
-from ..models.company import KEY_OPTION
+from ..models.company import KEY_OPTION, fernet
 from ..models.f24 import QUIETANZA_ACTIVITY, RECEIPT_ACTIVITY, sogei_files
 from ..portal import LoginRefused, Portal, PortalError, parse_quietanze
 
@@ -628,6 +629,12 @@ class TestFisconline(Common, TransactionCase):
         self.assertIsNone(self.company._fisconline_saved_login())
         partner.l10n_it_codice_fiscale = CF
         self.assertEqual(self.company._fisconline_saved_login(), SAVED)
+        unbound = self.company.sudo().l10n_it_f24_fisconline_secret
+        self.company.sudo().l10n_it_f24_fisconline_secret = (
+            fernet().encrypt(json.dumps(list(SAVED)).encode()).decode()
+        )  # as saved before logins were bound to a taxpayer
+        self.assertIsNone(self.company._fisconline_saved_login())
+        self.company.sudo().l10n_it_f24_fisconline_secret = unbound
         self._key(Fernet.generate_key().decode())  # a copy on another server
         self.assertIsNone(self.company._fisconline_saved_login())
         self.assertTrue(self.company.l10n_it_f24_fisconline_saved)
@@ -733,6 +740,17 @@ class TestFisconline(Common, TransactionCase):
         activity = self.company.partner_id.activity_ids
         self.assertEqual(activity.user_id, self.manager)
         self.assertIn("refused", activity.summary)
+
+    def test_nightly_other_taxpayer(self):
+        """A codice fiscale changed since the save: no login at all, and the
+        last import says why."""
+        self._save()
+        self.company.partner_id.l10n_it_codice_fiscale = "76543210546"
+        with patch(f"{MODULE}.Portal") as portal:
+            self.env["l10n_it.f24"]._cron_fisconline()
+        portal.assert_not_called()
+        self.assertIn("another codice fiscale", self.company.l10n_it_f24_fisconline_log)
+        self.assertTrue(self.company.l10n_it_f24_fisconline_saved)  # forgotten by hand
 
 
 @tagged("post_install", "-at_install")

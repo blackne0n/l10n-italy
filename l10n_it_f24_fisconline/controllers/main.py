@@ -103,9 +103,7 @@ class F24Fisconline(http.Controller):
                 elif company.l10n_it_f24_fisconline_saved:
                     login = company._fisconline_saved_login()
                     if not login:
-                        raise UserError(
-                            _("The saved login cannot be read with this server's key.")
-                        )
+                        raise UserError(company._fisconline_unreadable())
                     values["done"], values["notes"] = F24._fisconline_import_quietanze(
                         company, *login
                     )

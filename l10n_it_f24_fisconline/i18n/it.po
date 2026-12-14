@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:13+0000\n"
+"POT-Creation-Date: 2026-12-14 15:31+0000\n"
 "PO-Revision-Date: 2026-12-14 13:22+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -587,6 +587,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_fisconline/models/company.py:0
 msgid ""
+"The saved Fisconline login cannot be used: it was saved with another "
+"server's key, for another codice fiscale, or before logins were bound to "
+"one. Forget it and save it again."
+msgstr ""
+"Il login Fisconline salvato non può essere usato: è stato salvato con la "
+"chiave di un altro server, per un altro codice fiscale, o prima che i login "
+"fossero legati a uno. Dimenticalo e salvalo di nuovo."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/company.py:0
+msgid ""
 "The saved Fisconline login was refused, so it was forgotten (an expired "
 "password?). %s"
 msgstr ""
@@ -602,12 +614,6 @@ msgid ""
 msgstr ""
 "L'accesso Fisconline salvato è stato rifiutato, quindi è stato dimenticato: "
 "salvalo di nuovo. %s"
-
-#. module: l10n_it_f24_fisconline
-#. odoo-python
-#: code:addons/l10n_it_f24_fisconline/controllers/main.py:0
-msgid "The saved login cannot be read with this server's key."
-msgstr "L'accesso salvato non si può leggere con la chiave di questo server."
 
 #. module: l10n_it_f24_fisconline
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_fisconline.fisconline_page

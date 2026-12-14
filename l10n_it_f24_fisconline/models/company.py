@@ -117,6 +117,13 @@ class ResCompany(models.Model):
             return None
         return tuple(login)
 
+    def _fisconline_unreadable(self):
+        return _(
+            "The saved Fisconline login cannot be used: it was saved with "
+            "another server's key, for another codice fiscale, or before "
+            "logins were bound to one. Forget it and save it again."
+        )
+
     def _fisconline_refused(self, error):
         """The portal refused the saved login: forget it for good, committed
         at once (what follows may still fail and roll back), as each retry
