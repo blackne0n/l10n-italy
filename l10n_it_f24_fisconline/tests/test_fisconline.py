@@ -563,6 +563,20 @@ class TestFisconline(Common, TransactionCase):
             action = self.f24.action_fisconline_receipt()
         watch.assert_called_once_with(*SAVED)
         self.assertEqual(action["tag"], "display_notification")
+        clerk = new_test_user(self.env, "f24clerk", groups="account.group_account_user")
+        with self.assertRaises(AccessError):
+            self.f24.with_user(clerk).action_fisconline_receipt()
+        # refused from the button: forgotten for good, though the click fails
+        refused = LoginRefused("Fisconline login refused (HTTP 200) {'code': 'X'}")
+        with (
+            patch.object(Portal, "login", side_effect=refused),
+            patch.object(Portal, "logout"),
+            patch.object(type(self.f24), "_fisconline_commit") as commit,
+        ):
+            with self.assertRaisesRegex(UserError, "forgotten"):
+                self.f24.action_fisconline_receipt()
+        commit.assert_called()
+        self.assertFalse(self.company.l10n_it_f24_fisconline_saved)
 
     def _nightly(self, portal):
         with patch(f"{MODULE}.Portal", return_value=portal):
@@ -619,10 +633,12 @@ class TestFisconline(Common, TransactionCase):
         with (
             patch.object(Portal, "login", side_effect=refused) as login,
             patch.object(Portal, "logout"),
+            patch.object(type(self.f24), "_fisconline_commit") as commit,
         ):
             self.env["l10n_it.f24"]._cron_fisconline()
             self.env["l10n_it.f24"]._cron_fisconline()
         self.assertEqual(login.call_count, 1)
+        commit.assert_called()  # whatever fails later that night
         self.assertFalse(self.company.l10n_it_f24_fisconline_saved)
         self.assertIsNone(self.company._fisconline_saved_login())
         activity = self.company.partner_id.activity_ids

@@ -96,6 +96,26 @@ class ResCompany(models.Model):
             _logger.warning("%s: saved Fisconline login, not this key's", self.name)
             return None
 
+    def _fisconline_refused(self, error):
+        """The portal refused the saved login: forget it for good, committed
+        at once (what follows may still fail and roll back), as each retry
+        counts toward the Agenzia's lockout. Whoever saved it is told."""
+        self.ensure_one()
+        user = self.l10n_it_f24_fisconline_saved_uid
+        self._fisconline_forget_login(f"{fields.Datetime.now()}: {error}")
+        self.env["l10n_it.f24"]._fisconline_commit()
+        # an accountant may not write the company's partner: the notice still goes
+        self.partner_id.sudo().activity_schedule(
+            "mail.mail_activity_data_todo",
+            summary=_("Fisconline login refused: save it again"),
+            note=_(
+                "The saved Fisconline login was refused, so it was forgotten "
+                "(an expired password?). %s"
+            )
+            % error,
+            user_id=user.id,
+        )
+
     def _fisconline_forget_login(self, reason=False):
         self.sudo().write(
             {

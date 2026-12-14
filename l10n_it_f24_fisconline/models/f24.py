@@ -178,6 +178,8 @@ class F24(models.Model):
     def action_fisconline_receipt(self):
         """With a saved login, start the watch now; without, ask for one."""
         self.ensure_one()
+        if not self.env.user.has_group("account.group_account_manager"):
+            raise AccessError(_("Only an accounting manager can check a receipt."))
         login = self.company_id._fisconline_saved_login()
         if not login:
             return self._fisconline_page("receipt")
@@ -392,6 +394,19 @@ class F24(models.Model):
             portal.work_for(
                 codicefiscale.compact(company.partner_id.l10n_it_codice_fiscale)
             )
+        except LoginRefused as error:
+            portal.logout()
+            typed = ((login or "").strip().upper(), password, (login_pin or "").strip())
+            if typed == company._fisconline_saved_login():
+                company._fisconline_refused(error)
+                raise UserError(
+                    _(
+                        "The saved Fisconline login was refused, so it was "
+                        "forgotten: save it again. %s"
+                    )
+                    % error
+                ) from error
+            raise UserError(_("Not logged in to Fisconline: %s") % error) from error
         except (PortalError, requests.RequestException) as error:
             portal.logout()
             raise UserError(_("Not logged in to Fisconline: %s") % error) from error
@@ -497,43 +512,29 @@ class F24(models.Model):
             [("l10n_it_f24_fisconline_nightly", "=", True)]
         )
         for company in companies:
+            login = company._fisconline_saved_login()
+            if not login:
+                continue
+            try:  # outside the savepoint: a refused login is forgotten, committed
+                portal = self._fisconline_portal(company, *login)
+            except UserError as error:  # refused, or the portal: next night
+                company.sudo().l10n_it_f24_fisconline_log = (
+                    f"{fields.Datetime.now()}: {error.args[0]}"
+                )
+                continue
             try:
                 with self.env.cr.savepoint():
-                    self.with_company(company)._fisconline_nightly(company)
+                    self.with_company(company)._fisconline_nightly(company, portal)
             except Exception:  # the next company still runs
                 _logger.exception("%s: nightly Fisconline import failed", company.name)
+            finally:
+                portal.logout()
         self._fisconline_quietanze_due()
 
     @api.model
-    def _fisconline_nightly(self, company):
-        login = company._fisconline_saved_login()
-        if not login:
-            return
+    def _fisconline_nightly(self, company, portal):
         now = fields.Datetime.now()
-        portal = Portal()
         try:
-            portal.login(*login)
-        except LoginRefused as error:
-            # never again with this login: the Agenzia locks after a few
-            company._fisconline_forget_login(f"{now}: {error}")
-            company.partner_id.activity_schedule(
-                "mail.mail_activity_data_todo",
-                summary=_("Fisconline login refused: save it again"),
-                note=_(
-                    "The nightly import's saved login was refused, so it was "
-                    "forgotten (an expired password?). %s"
-                )
-                % error,
-                user_id=company.l10n_it_f24_fisconline_saved_uid.id,
-            )
-            return
-        except (PortalError, requests.RequestException) as error:  # next night
-            company.sudo().l10n_it_f24_fisconline_log = f"{now}: {error}"
-            return
-        try:
-            portal.work_for(
-                codicefiscale.compact(company.partner_id.l10n_it_codice_fiscale)
-            )
             awaited = self.search(
                 [
                     ("company_id", "=", company.id),
@@ -553,8 +554,6 @@ class F24(models.Model):
             company.sudo().l10n_it_f24_fisconline_log = "; ".join([log, *notes])
         except (PortalError, requests.RequestException) as error:
             company.sudo().l10n_it_f24_fisconline_log = f"{now}: {error}"
-        finally:
-            portal.logout()
 
     @api.model
     def _fisconline_quietanze_due(self):
