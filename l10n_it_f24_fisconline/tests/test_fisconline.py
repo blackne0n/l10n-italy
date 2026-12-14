@@ -1,0 +1,375 @@
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
+import re
+from unittest.mock import Mock, patch
+
+import f24
+from f24 import send as f24_send
+from f24.api import Diagnostic, Result
+
+from odoo import Command
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
+
+from ..portal import Portal, PortalError
+
+MODULE = "odoo.addons.l10n_it_f24_fisconline.models.f24"
+CF = "12345670546"  # synthetic partita IVA
+PROTOCOL = "26121400000000001"
+OK = Result("ok", (), "7.5.1 del 11/12/2026", True)
+KO = Result(
+    "ko",
+    (Diagnostic("error", "E004", "V", "V_E1_C4", "0000", "importo errato"),),
+    "7.5.1 del 11/12/2026",
+    True,
+)
+LOGIN = {
+    "login": "rssmra80a01h501u",
+    "password": "Never-Stored-1",
+    "login_pin": "1111111111",
+}
+SECRETS = {**LOGIN, "file_pin": "2222222222"}
+
+
+def row(state="ELABORATO", protocol=PROTOCOL, name="x.fcf", **values):
+    return dict(
+        {
+            "protocolloTelematico": protocol,
+            "nomeFile": name,
+            "codiceFornitura": "F24A0",
+            "statoElaborazione": state,
+            "codiceScarto": 0,
+            "descrizioneScarto": "",
+            "numDocOk": 1 if state == "ELABORATO" else 0,
+            "numDocKo": 0,
+        },
+        **values,
+    )
+
+
+class FakePortal:
+    def __init__(self, rows=(), error=None):
+        self.rows, self.error = list(rows), error
+
+    def receipts(self, since, until):
+        if self.error:
+            raise self.error
+        return self.rows
+
+    def receipt_pdf(self, row):
+        return b"%PDF-1.4 receipt"
+
+
+class Common:
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.company
+        cls.company.partner_id.write(
+            {"name": "Test F24 SRL", "is_company": True, "l10n_it_codice_fiscale": CF}
+        )
+        cls.bank = cls.env["res.partner.bank"].create(
+            {
+                "partner_id": cls.company.partner_id.id,
+                "acc_number": "IT25O0306909606100000012345",  # a bank F24s accept
+                "l10n_it_is_f24_payment": True,
+            }
+        )
+        cls.manager = new_test_user(
+            cls.env,
+            "f24manager",
+            groups="account.group_account_manager,account.group_account_user",
+        )
+        code = cls.env["l10n_it.f24.tributecode"].search(
+            [("code", "=", "1001")], limit=1
+        )
+        cls.f24 = (
+            cls.env["l10n_it.f24"]
+            .create(
+                {
+                    "description": "Ritenute novembre",
+                    "payment_date": "2027-01-18",
+                    "bank_account_id": cls.bank.id,
+                    "f24line_ids": [
+                        Command.create(
+                            {
+                                "codice_tributo": code.id,
+                                "rateazione": "0011",
+                                "ref_year": 2026,
+                                "debit": 458.14,
+                            }
+                        )
+                    ],
+                }
+            )
+            .with_user(cls.manager)
+        )
+
+
+@tagged("post_install", "-at_install")
+class TestFisconline(Common, TransactionCase):
+    def setUp(self):
+        super().setUp()
+        for target, value in (
+            (f"{MODULE}.sogei_files", ("plugin", "macro", "config")),
+            (f"{MODULE}.f24.check", OK),
+        ):
+            patcher = patch(target, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _send(self, result=None, error=None):
+        upload = Mock(side_effect=error, return_value=result)
+        with patch.object(f24_send, "send", upload):
+            return self.f24._fisconline_send(**SECRETS), upload
+
+    def _messages(self):
+        messages = self.f24.sudo().message_ids
+        return " ".join(
+            messages.mapped("body")
+            + messages.tracking_value_ids.mapped("new_value_char")
+        )
+
+    def test_check(self):
+        self.assertEqual(
+            self.f24.action_fisconline_check()["params"]["type"], "success"
+        )
+        with patch(f"{MODULE}.f24.check", return_value=KO):
+            with self.assertRaisesRegex(UserError, "E004 V V_E1_C4"):
+                self.f24.action_fisconline_check()
+
+    def test_send(self):
+        protocol, upload = self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.assertEqual(protocol, PROTOCOL)
+        self.assertRecordValues(
+            self.f24,
+            [
+                {
+                    "state": "sent",
+                    "protocol_number": PROTOCOL,
+                    "fisconline_state": "received",
+                }
+            ],
+        )
+        self.assertRegex(self.f24.fisconline_file, r"^Ritenute-novembre-\d{12}\.fcf$")
+        self.assertTrue(self.f24.attach_id)
+        kwargs = upload.call_args.kwargs
+        self.assertEqual(upload.call_args.args[0], self.f24._get_f24_file_content())
+        # passed as typed: pyF24 normalises them
+        sent = {k: kwargs[k] for k in ("user", "password", "login_pin", "file_pin")}
+        self.assertEqual(list(sent.values()), list(SECRETS.values()))
+        self.assertEqual(
+            (kwargs["again"], kwargs["filename"]), (False, self.f24.fisconline_file)
+        )
+        self.assertEqual(self.company.l10n_it_f24_fisconline_user, "RSSMRA80A01H501U")
+        for secret in ("Never-Stored-1", "1111111111", "2222222222"):
+            self.assertNotIn(secret, self._messages())
+        with self.assertRaisesRegex(UserError, "Only a draft"):
+            self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+
+    def test_send_refused(self):
+        with self.assertRaisesRegex(UserError, "Nothing was sent: HTTP 401"):
+            self._send(
+                error=f24_send.SendError("HTTP 401: Fisconline refused the login")
+            )
+        self.assertRecordValues(
+            self.f24, [{"state": "draft", "fisconline_state": False}]
+        )
+        with patch(f"{MODULE}.f24.check", return_value=KO):
+            with self.assertRaisesRegex(UserError, "refuses"):
+                self._send()
+
+    def test_already_sent(self):
+        protocol, _upload = self._send(error=f24_send.AlreadySent(PROTOCOL))
+        self.assertEqual(protocol, PROTOCOL)
+        self.assertEqual(self.f24.fisconline_state, "received")
+        self.assertIn("nothing sent now", self._messages())
+
+    def test_outcome_unknown(self):
+        protocol, _upload = self._send(
+            error=f24_send.OutcomeUnknown("upload interrupted")
+        )
+        self.assertFalse(protocol)
+        self.assertRecordValues(
+            self.f24, [{"state": "sent", "fisconline_state": "unknown"}]
+        )
+        with self.assertRaisesRegex(UserError, "Only a draft"):
+            self.f24.action_fisconline_send()
+        # the receipt check finds it by file name
+        portal = FakePortal([row(name=self.f24.fisconline_file.upper())])
+        self.assertTrue(self.f24._fisconline_poll(portal))
+        self.assertRecordValues(
+            self.f24, [{"fisconline_state": "accepted", "protocol_number": PROTOCOL}]
+        )
+
+    def test_never_arrived(self):
+        self._send(error=f24_send.OutcomeUnknown("upload interrupted"))
+        clerk = new_test_user(self.env, "f24clerk", groups="account.group_account_user")
+        with self.assertRaises(AccessError):
+            self.f24.with_user(clerk).action_fisconline_lost()
+        self.f24.action_fisconline_lost()
+        self.assertRecordValues(
+            self.f24, [{"state": "draft", "fisconline_state": "lost"}]
+        )
+        _protocol, upload = self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.assertTrue(upload.call_args.kwargs["again"])
+
+    def test_gate(self):
+        self.f24.protocol_number = "26010100000000009"
+        with self.assertRaisesRegex(UserError, "it was sent"):
+            self.f24.action_fisconline_send()
+        self.f24.write({"protocol_number": False, "sent_by": "intermediary"})
+        with self.assertRaisesRegex(UserError, "Only a draft"):
+            self.f24.action_fisconline_send()
+
+    def test_receipt_accepted(self):
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        rows = [row(protocol="26121400000000002"), row(state="SCARTATO"), row()]
+        rows[1]["statoElaborazione"] = "IN ELABORAZIONE"
+        self.assertTrue(self.f24._fisconline_poll(FakePortal(rows)))
+        self.assertRecordValues(
+            self.f24, [{"state": "sent", "fisconline_state": "accepted"}]
+        )
+        self.assertIn(
+            f"{PROTOCOL}_F24A0.pdf", self.f24.message_ids.attachment_ids.mapped("name")
+        )
+
+    def test_receipt_rejected(self):
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        rejected = row(
+            "SCARTATO",
+            codiceScarto=3,
+            descrizioneScarto="Codice di autenticazione non riconosciuto",
+        )
+        self.assertTrue(self.f24._fisconline_poll(FakePortal([rejected])))
+        self.assertRecordValues(
+            self.f24,
+            [
+                {
+                    "state": "draft",
+                    "fisconline_state": "rejected",
+                    "protocol_number": False,
+                }
+            ],
+        )
+        self.assertIn("code 3: Codice di autenticazione", self._messages())
+        self.assertIn("F24 rejected", self.f24.activity_ids.summary)
+        _protocol, upload = self._send(f24_send.Receipt("26121400000000003", "00 ok"))
+        self.assertTrue(upload.call_args.kwargs["again"])
+
+    def test_payment_refused(self):
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.f24._fisconline_poll(FakePortal([row(numDocOk=0, numDocKo=1)]))
+        self.assertRecordValues(
+            self.f24, [{"state": "draft", "fisconline_state": "rejected"}]
+        )
+        self.assertIn("1 payments refused", self._messages())
+
+    def test_poll_waits_then_stops(self):
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.assertFalse(self.f24._fisconline_poll(FakePortal()))
+        self.assertFalse(self.f24.activity_ids)
+        self.assertTrue(self.f24._fisconline_poll(FakePortal(), last=True))
+        self.assertEqual(self.f24.activity_ids.summary, "Check the F24 receipt")
+        error = PortalError("/rs/ricevute/ricerca: HTTP 401, the session has ended")
+        self.assertTrue(self.f24._fisconline_poll(FakePortal(error=error)))
+        self.assertIn("Receipt check stopped", self._messages())
+        self.assertEqual(self.f24.fisconline_state, "received")
+
+    def test_watch_login_refused(self):
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        refused = PortalError(
+            "Fisconline login refused (HTTP 200) {'code': 'INVALID_CREDENTIALS'}"
+        )
+        with (
+            patch.object(Portal, "login", side_effect=refused) as login,
+            patch.object(Portal, "logout") as logout,
+        ):
+            with self.assertRaisesRegex(UserError, "INVALID_CREDENTIALS"):
+                self.f24._fisconline_watch(**LOGIN)
+        self.assertEqual(login.call_count, 1)  # never retried
+        logout.assert_called_once()
+
+    def test_watch_thread(self):
+        """The watch started after the commit: its own cursor, a poll, the
+        logout. Run in this thread, on the test transaction."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        portal = FakePortal([row()])
+        portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
+        with patch(f"{MODULE}.Portal", return_value=portal):
+            self.f24._fisconline_watch(**LOGIN)
+        portal.login.assert_called_once_with(*LOGIN.values())
+        portal.work_for.assert_called_once_with(CF)
+        thread = self.env.cr.postcommit._funcs.pop().__self__  # thread.start
+        self.assertFalse(thread.is_alive())
+        self.env.flush_all()  # as the commit before it does
+        self.registry.enter_test_mode(self.env.cr)
+        self.addCleanup(self.registry.leave_test_mode)
+        thread.run()
+        portal.logout.assert_called_once()
+        self.f24.invalidate_recordset()
+        self.assertEqual(self.f24.fisconline_state, "accepted")
+
+    def test_real_sogei(self):
+        """The base module's file through SOGEI's checker (pyF24's port) and
+        into a signed, compressed .fcf (a fake PIN, nothing uploaded), when
+        SOGEI's files are on this machine (Desktop Telematico, F24_CACHE)."""
+        try:
+            plugin = f24.plugin_path()
+            macro, config = f24_send.runtime()
+        except FileNotFoundError:
+            self.skipTest("no SOGEI files on this machine")
+        with patch(f"{MODULE}.f24.check", f24.api.check):
+            with patch(f"{MODULE}.sogei_files", return_value=(plugin, None, None)):
+                data, result = self.f24._fisconline_check()
+        self.assertTrue(result.ok, result.diagnostics)
+        fcf = f24_send.build(
+            data, file_pin="TESTPIN000", plugin=plugin, macro=macro, config=config
+        )
+        self.assertTrue(fcf.startswith(f24_send.HEADER))
+
+
+@tagged("post_install", "-at_install")
+class TestPortal(TransactionCase):
+    def test_login_refused_hides_secrets(self):
+        response = Mock(ok=True, status_code=200, headers={})
+        response.json.return_value = {"success": False, "code": "INVALID_CREDENTIALS"}
+        portal = Portal()
+        with (
+            patch.object(portal.http, "get"),
+            patch.object(portal.http, "post", return_value=response) as post,
+        ):
+            with self.assertRaises(PortalError) as raised:
+                portal.login(*LOGIN.values())
+        self.assertIn("INVALID_CREDENTIALS", str(raised.exception))
+        self.assertNotIn("Never-Stored-1", str(raised.exception))
+        self.assertEqual(post.call_args.kwargs["json"]["username"], "RSSMRA80A01H501U")
+
+
+@tagged("post_install", "-at_install")
+class TestPage(Common, HttpCase):
+    def test_page(self):
+        self.authenticate("f24manager", "f24manager")
+        url = f"/l10n_it_f24_fisconline/{self.f24.id}/send"
+        page = self.url_open(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('name="file_pin"', page.text)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
+        model = type(self.env["l10n_it.f24"])
+        with (
+            patch.object(model, "_fisconline_send", return_value=PROTOCOL) as sent,
+            patch.object(model, "_fisconline_watch") as watched,
+        ):
+            reply = self.url_open(
+                url,
+                data={"csrf_token": token, "user": SECRETS["login"], **SECRETS},
+                allow_redirects=False,
+            )
+        self.assertEqual(reply.status_code, 303)
+        self.assertTrue(
+            reply.headers["Location"].endswith(f"/odoo/l10n_it.f24/{self.f24.id}")
+        )
+        self.assertEqual(
+            sent.call_args.args, ("rssmra80a01h501u", *list(SECRETS.values())[1:])
+        )
+        self.assertEqual(watched.call_args.args, tuple(LOGIN.values()))
+        self.assertNotIn("Never-Stored-1", self.url_open(url).text)

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <template id="fisconline_page" name="F24: Fisconline">
+        <t t-call="web.layout">
+            <t t-set="title">F24 - Fisconline</t>
+            <t t-set="head">
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <t t-call-assets="web.assets_frontend" t-js="false" />
+            </t>
+            <div class="container py-5" style="max-width: 36rem">
+                <h1 class="h3" t-if="mode == 'send'">Send F24 <t
+                    t-out="f24.name"
+                /></h1>
+                <h1 class="h3" t-else="">Receipt of F24 <t t-out="f24.name" /></h1>
+                <p>
+                    <t t-out="f24.description" />:
+                    EUR <t t-out="'%.2f' % f24.amount" />,
+                    payment date <t t-out="f24.payment_date" />,
+                    <t t-out="f24.bank_account_id.acc_number" />.
+                </p>
+                <p class="text-muted small">
+                    The password and the PINs are used for this request only and
+                    are never stored. The receipt check runs for 30 minutes with
+                    the portal session.
+                </p>
+                <div t-if="error" class="alert alert-danger" role="alert">
+                    <t t-out="error" />
+                </div>
+                <form method="post">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        t-att-value="request.csrf_token()"
+                    />
+                    <div class="mb-3">
+                        <label
+                            class="form-label"
+                            for="user"
+                        >Fisconline user (tax code)</label>
+                        <input
+                            id="user"
+                            name="user"
+                            class="form-control"
+                            required="required"
+                            autocomplete="username"
+                            t-att-value="user"
+                        />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="password">Password</label>
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            class="form-control"
+                            required="required"
+                            autocomplete="current-password"
+                        />
+                    </div>
+                    <div class="mb-3">
+                        <label
+                            class="form-label"
+                            for="login_pin"
+                        >PIN of this login</label>
+                        <input
+                            id="login_pin"
+                            name="login_pin"
+                            type="password"
+                            class="form-control"
+                            required="required"
+                            autocomplete="off"
+                        />
+                    </div>
+                    <t t-if="mode == 'send'">
+                        <div class="mb-3">
+                            <label class="form-label" for="file_pin">
+                                PIN of <t t-out="f24.company_id.name" />
+                            </label>
+                            <input
+                                id="file_pin"
+                                name="file_pin"
+                                type="password"
+                                class="form-control"
+                                required="required"
+                                autocomplete="off"
+                            />
+                            <div class="form-text">
+                                The taxpayer's PIN, the one Desktop Telematico asks
+                                when it prepares a file.
+                            </div>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input
+                                id="confirm"
+                                type="checkbox"
+                                class="form-check-input"
+                                required="required"
+                            />
+                            <label class="form-check-label" for="confirm">
+                                Send it: the bank account above is debited
+                                EUR <t t-out="'%.2f' % f24.amount" /> on
+                                <t t-out="f24.payment_date" />.
+                            </label>
+                        </div>
+                    </t>
+                    <button type="submit" class="btn btn-primary">
+                        <t t-if="mode == 'send'">Send to the Agenzia delle Entrate</t>
+                        <t t-else="">Check the receipt</t>
+                    </button>
+                    <a
+                        class="btn btn-link"
+                        t-attf-href="/odoo/l10n_it.f24/{{ f24.id }}"
+                    >Cancel</a>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>

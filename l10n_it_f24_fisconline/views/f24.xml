@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_l10n_it_f24_form" model="ir.ui.view">
+        <field name="name">l10n_it.f24.form.fisconline</field>
+        <field name="model">l10n_it.f24</field>
+        <field name="inherit_id" ref="l10n_it_f24_base.view_l10n_it_f24_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_print_f24']" position="before">
+                <button
+                    name="action_fisconline_send"
+                    string="Send to Fisconline"
+                    type="object"
+                    class="oe_highlight"
+                    groups="account.group_account_manager"
+                    invisible="sent_by != 'company' or state != 'draft' or protocol_number or fisconline_state not in (False, 'rejected', 'lost')"
+                />
+                <button
+                    name="action_fisconline_check"
+                    string="Check File"
+                    type="object"
+                    invisible="sent_by != 'company' or state != 'draft'"
+                    help="Check the F24 file with SOGEI's checker (pyF24), as Desktop Telematico does."
+                />
+                <button
+                    name="action_fisconline_receipt"
+                    string="Check Receipt"
+                    type="object"
+                    groups="account.group_account_manager"
+                    invisible="fisconline_state not in ('sending', 'unknown', 'received')"
+                />
+                <button
+                    name="action_fisconline_lost"
+                    string="Never Arrived"
+                    type="object"
+                    groups="account.group_account_manager"
+                    invisible="fisconline_state not in ('sending', 'unknown')"
+                    confirm="Only if the receipts on the portal show no file of this F24: a second send is a second debit. Allow sending it again?"
+                />
+            </xpath>
+            <field name="protocol_number" position="after">
+                <field name="fisconline_state" invisible="not fisconline_state" />
+                <field name="fisconline_file" invisible="not fisconline_file" />
+                <field name="fisconline_date" invisible="not fisconline_date" />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_l10n_it_f24_tree" model="ir.ui.view">
+        <field name="name">l10n_it.f24.list.fisconline</field>
+        <field name="model">l10n_it.f24</field>
+        <field name="inherit_id" ref="l10n_it_f24_base.view_l10n_it_f24_tree" />
+        <field name="arch" type="xml">
+            <field name="protocol_number" position="after">
+                <field name="fisconline_state" optional="hide" />
+            </field>
+        </field>
+    </record>
+</odoo>

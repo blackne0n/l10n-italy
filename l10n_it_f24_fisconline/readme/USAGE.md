@@ -1,0 +1,28 @@
+On a draft F24 sent by the company:
+
+- **Check File** runs SOGEI's checker on the file and lists its errors and
+  warnings.
+- **Send to Fisconline** (accounting managers) opens a page that asks for the
+  Fisconline login (tax code, password, PIN) and the taxpayer's PIN, the one
+  Desktop Telematico asks when it prepares a file. The F24 is checked,
+  stamped, signed with that PIN, compressed and uploaded. The protocol goes on
+  the F24, which becomes Sent; then the receipt is searched every 2 minutes
+  for 30 minutes with the portal session.
+
+The receipt decides:
+
+| Receipt | Fisconline state | F24 |
+|---------|------------------|-----|
+| ELABORATO | Accepted | stays Sent: the bank debits it on the payment date, the quietanza proves it |
+| SCARTATO, or a payment refused | Rejected | back to Draft, protocol removed; the reason is in the chatter and in an activity; it can be fixed and sent again |
+| none in 30 minutes | Received | an activity: **Check Receipt** asks for the login and searches again |
+
+When the upload's outcome is unknown (a timeout, a broken reply) the F24 is
+Sent with state Outcome Unknown and cannot be sent again: the receipt check
+looks for its file name. **Never Arrived** is only for when the receipts on
+the portal show no such file: it allows a second send.
+
+An F24 is never sent twice: besides these states, pyF24 keeps a ledger of the
+payments sent (`~/.local/state/f24/sent.jsonl` of the user running Odoo,
+shared by every database on the server) and refuses the same payments again
+unless the receipt rejected them.

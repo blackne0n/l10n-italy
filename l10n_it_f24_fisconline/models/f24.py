@@ -1,0 +1,370 @@
+# License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
+"""Check, prepare and send an F24 to the Agenzia delle Entrate with pyF24,
+then watch the portal for its receipt.
+
+The Fisconline password and the PINs are method arguments only: never
+stored, logged or shown. pyF24 refuses a second send of the same payments
+through its ledger (~/.local/state/f24/sent.jsonl of the Odoo user, shared by
+every database of the host); the "sending" state committed before the upload
+blocks a second send from Odoo as well."""
+
+import logging
+import subprocess
+import threading
+import time
+
+import requests
+from stdnum.it import codicefiscale
+
+from odoo import _, api, fields, models, modules
+from odoo.exceptions import AccessError, UserError
+
+from ..portal import Portal, PortalError
+
+_logger = logging.getLogger(__name__)
+
+try:
+    import f24
+    from f24 import fetch
+    from f24 import send as f24_send
+except ImportError:  # pragma: no cover, external_dependencies tells
+    f24 = fetch = f24_send = None
+
+WATCH_MINUTES = 30
+POLL_SECONDS = 120
+# Before the upload, nothing was filed: pyF24 maps every upload failure
+# that could have reached the Agenzia to OutcomeUnknown
+NOT_SENT = (ValueError, RuntimeError, OSError, ImportError, subprocess.SubprocessError)
+
+
+def sogei_files(send=False):
+    """SOGEI's checker plugin (and, to send, File Internet's `macro` and
+    settings), downloaded from the Agenzia's update site as Desktop Telematico
+    updates, then cached. pyF24 takes only files whose SHA-256 it pins."""
+    try:
+        plugin = fetch.checker()
+        return (plugin, *fetch.fileinternet()) if send else (plugin, None, None)
+    except Exception as error:
+        raise UserError(
+            _("SOGEI's files could not be downloaded from the Agenzia: %s") % error
+        ) from error
+
+
+class F24(models.Model):
+    _inherit = "l10n_it.f24"
+
+    fisconline_state = fields.Selection(
+        [
+            ("sending", "Sending"),
+            ("unknown", "Outcome Unknown"),
+            ("received", "Received"),
+            ("accepted", "Accepted"),
+            ("rejected", "Rejected"),
+            ("lost", "Never Arrived"),
+        ],
+        string="Fisconline",
+        readonly=True,
+        copy=False,
+        tracking=True,
+        help="Received: the Agenzia gave a protocol, its receipt is awaited. "
+        "Accepted: the receipt says ELABORATO (paid only on the payment date). "
+        "Rejected: the receipt says SCARTATO, nothing was filed. "
+        "Outcome unknown: the upload may have arrived, search the receipts "
+        "before anything else.",
+    )
+    fisconline_file = fields.Char(
+        string="Sent File",
+        readonly=True,
+        copy=False,
+        help="Name of the .fcf uploaded, as the receipt shows it.",
+    )
+    fisconline_date = fields.Date(string="Sent On", readonly=True, copy=False)
+
+    def _fisconline_check(self, plugin=None):
+        """The F24 file and SOGEI's checker's verdict on it (pyF24's port)."""
+        self.ensure_one()
+        if self.sent_by != "company":
+            raise UserError(_("This F24 is sent by the intermediary: no file."))
+        data = self._get_f24_file_content()
+        return data, f24.check(data, plugin=plugin or sogei_files()[0])
+
+    def action_fisconline_check(self):
+        self.ensure_one()
+        _data, result = self._fisconline_check()
+        report = "\n".join(
+            f"{d.code or d.severity} {d.record} {d.field} {d.value!r}: {d.message}"
+            for d in result.diagnostics
+        )
+        if not result.ok:
+            raise UserError(
+                _("SOGEI's checker %(checker)s: %(outcome)s.\n%(report)s")
+                % {
+                    "checker": result.checker,
+                    "outcome": result.outcome,
+                    "report": report,
+                }
+            )
+        message = _("SOGEI's checker %s: ok.") % result.checker
+        if not result.verified:
+            message += " " + _(
+                "pyF24 was never verified on this version: it cannot send."
+            )
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "title": _("F24 checked"),
+                "message": "\n".join(filter(None, [message, report])),
+                "type": "success" if result.verified else "warning",
+                "sticky": bool(report),
+            },
+        }
+
+    def _fisconline_page(self, mode):
+        self.ensure_one()
+        if mode == "send":
+            self._fisconline_sendable()
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/l10n_it_f24_fisconline/{self.id}/{mode}",
+            "target": "self",
+        }
+
+    def action_fisconline_send(self):
+        return self._fisconline_page("send")
+
+    def action_fisconline_receipt(self):
+        return self._fisconline_page("receipt")
+
+    def action_fisconline_lost(self):
+        """The upload's outcome was unknown and the portal shows no receipt:
+        back to draft, and the next send passes pyF24's again."""
+        if not self.env.user.has_group("account.group_account_manager"):
+            raise AccessError(_("Only an accounting manager can allow a second send."))
+        for record in self.filtered(
+            lambda r: r.fisconline_state in ("sending", "unknown")
+        ):
+            record.fisconline_state = "lost"
+            record.action_reset_to_draft()
+
+    def _fisconline_sendable(self):
+        self.ensure_one()
+        if self.sent_by != "company" or self.state != "draft":
+            raise UserError(_("Only a draft F24 sent by us can be sent."))
+        if self.protocol_number:
+            raise UserError(
+                _(
+                    "This F24 has protocol %s: it was sent. "
+                    "Only a rejected F24 is sent again."
+                )
+                % self.protocol_number
+            )
+        if self.fisconline_state not in (False, "rejected", "lost"):
+            raise UserError(
+                _("This F24 is %s on Fisconline: it cannot be sent again.")
+                % dict(self._fields["fisconline_state"].selection)[
+                    self.fisconline_state
+                ]
+            )
+
+    # "login", never "user": odoo's _() takes a local named user for the uid
+    def _fisconline_send(self, login, password, login_pin, file_pin):
+        """Check, prepare and send this F24 for the taxpayer in its record A,
+        then start the receipt watch. Returns the protocol, or False when the
+        outcome is unknown. Raises UserError when nothing was filed."""
+        self.ensure_one()
+        self.check_access("write")
+        self._fisconline_sendable()
+        plugin, macro, config = sogei_files(send=True)
+        data, result = self._fisconline_check(plugin)
+        if not result.ok:
+            raise UserError(_("SOGEI's checker refuses this F24: check it first."))
+        previous = self.fisconline_state
+        name = f"{self.file_name}-{fields.Datetime.now():%y%m%d%H%M%S}.fcf"
+        self.write(
+            {
+                "fisconline_state": "sending",
+                "fisconline_file": name,
+                "fisconline_date": fields.Date.context_today(self),
+            }
+        )
+        self._fisconline_commit()
+        try:
+            protocol = f24_send.send(
+                data,
+                file_pin=file_pin,
+                user=login,
+                password=password,
+                login_pin=login_pin,
+                plugin=plugin,
+                macro=macro,
+                config=config,
+                again=previous in ("rejected", "lost"),
+                filename=name,
+            ).protocol
+            body = _(
+                "Sent to the Agenzia delle Entrate as %(file)s: protocol %(protocol)s."
+            )
+        except f24_send.AlreadySent as error:
+            protocol = error.protocol
+            body = _("Already sent earlier, protocol %(protocol)s: nothing sent now.")
+        except f24_send.OutcomeUnknown as error:
+            self.fisconline_state = "unknown"
+            self.action_mark_sent()
+            self.message_post(
+                body=_(
+                    "Upload of %(file)s: outcome unknown (%(error)s). It may have "
+                    "arrived: wait for the receipt check, or search the receipts, "
+                    "before sending again."
+                )
+                % {"file": name, "error": error}
+            )
+            self._fisconline_commit()
+            return False
+        except (f24_send.SendError, *NOT_SENT) as error:
+            self.fisconline_state = previous
+            self._fisconline_commit()
+            raise UserError(_("Nothing was sent: %s") % error) from error
+        self.write({"protocol_number": protocol, "fisconline_state": "received"})
+        self.action_mark_sent()
+        self.company_id.sudo().l10n_it_f24_fisconline_user = login.strip().upper()
+        self.message_post(body=body % {"file": name, "protocol": protocol})
+        self._fisconline_commit()
+        return protocol
+
+    def _fisconline_commit(self):
+        # The upload cannot be rolled back: what it did must outlive a later
+        # error or a retry of the request
+        if not modules.module.current_test:
+            self.env.cr.commit()  # pylint: disable=invalid-commit
+
+    def _fisconline_watch(self, login, password, login_pin):
+        """Log in to the portal now and start the receipt watch: a thread
+        that searches every POLL_SECONDS for WATCH_MINUTES at most, with the
+        session cookies only (the password and the PIN end with this request).
+        A worker restart stops it: the Check Receipt button starts another."""
+        self.ensure_one()
+        if self.fisconline_state not in ("sending", "unknown", "received"):
+            raise UserError(_("No receipt is awaited for this F24."))
+        portal = Portal()
+        try:
+            portal.login(login, password, login_pin)
+            # the taxpayer of record A, the one the file was sent for
+            portal.work_for(
+                codicefiscale.compact(self.company_id.partner_id.l10n_it_codice_fiscale)
+            )
+        except (PortalError, requests.RequestException) as error:
+            portal.logout()
+            raise UserError(_("Receipt check not started: %s") % error) from error
+        registry, uid, model, f24_id = (
+            self.env.registry,
+            self.env.uid,
+            self._name,
+            self.id,
+        )
+
+        def watch():
+            deadline = time.monotonic() + WATCH_MINUTES * 60
+            try:
+                while True:
+                    last = time.monotonic() + POLL_SECONDS > deadline
+                    with registry.cursor() as cr:
+                        record = api.Environment(cr, uid, {})[model].browse(f24_id)
+                        if record._fisconline_poll(portal, last):
+                            return
+                    time.sleep(POLL_SECONDS)
+            except Exception:
+                _logger.exception("F24 %s: receipt check stopped", f24_id)
+            finally:
+                portal.logout()
+
+        thread = threading.Thread(
+            target=watch, name=f"f24-receipt-{f24_id}", daemon=True
+        )
+        self.env.cr.postcommit.add(thread.start)
+
+    def _fisconline_poll(self, portal, last=False):
+        """One search of the receipts. True when the watch is over: a receipt
+        decided, the portal refused, the F24 moved on, or `last`."""
+        self.ensure_one()
+        if self.fisconline_state not in ("sending", "unknown", "received"):
+            return True
+        try:
+            rows = portal.receipts(
+                self.fisconline_date or fields.Date.context_today(self),
+                fields.Date.context_today(self),
+            )
+            row = next(
+                (
+                    r
+                    for r in rows
+                    if r.get("codiceFornitura") == "F24A0"
+                    and r.get("statoElaborazione") in ("ELABORATO", "SCARTATO")
+                    and (
+                        r.get("protocolloTelematico") == self.protocol_number
+                        if self.protocol_number
+                        else (r.get("nomeFile") or "").lower()
+                        == (self.fisconline_file or "").lower()
+                    )
+                ),
+                None,
+            )
+            pdf = row and portal.receipt_pdf(row)
+        except (PortalError, requests.RequestException) as error:
+            self.message_post(body=_("Receipt check stopped: %s") % error)
+            return True
+        if row:
+            self._fisconline_receipt(row, pdf)
+            return True
+        if last:
+            self.message_post(
+                body=_("No receipt in %s minutes: check it again later.")
+                % WATCH_MINUTES
+            )
+            self.activity_schedule(
+                "mail.mail_activity_data_todo",
+                summary=_("Check the F24 receipt"),
+                user_id=self.env.uid,
+            )
+        return last
+
+    def _fisconline_receipt(self, row, pdf):
+        """Apply an F24A0 receipt row. ELABORATO: accepted, which is not paid
+        yet (the bank debits on the payment date). SCARTATO, or a payment
+        refused inside an ELABORATO file: rejected, nothing was filed, back to
+        draft so it can be fixed and sent again."""
+        protocol = row["protocolloTelematico"]
+        values = {
+            "protocol": protocol,
+            "code": row.get("codiceScarto") or "-",
+            "reason": row.get("descrizioneScarto") or "-",
+        }
+        attachments = [(f"{protocol}_F24A0.pdf", pdf)] if pdf else []
+        if row["statoElaborazione"] == "ELABORATO" and not row.get("numDocKo"):
+            self.write({"fisconline_state": "accepted", "protocol_number": protocol})
+            self.message_post(
+                body=_(
+                    "Receipt %(protocol)s: accepted (ELABORATO). The quietanza "
+                    "in the Cassetto fiscale will prove the payment."
+                )
+                % values,
+                attachments=attachments,
+            )
+            return
+        if row["statoElaborazione"] == "ELABORATO":
+            values["reason"] = _("%s payments refused") % row["numDocKo"]
+        self.write({"fisconline_state": "rejected", "protocol_number": False})
+        self.action_reset_to_draft()
+        self.message_post(
+            body=_(
+                "Receipt %(protocol)s: rejected (SCARTATO), code %(code)s: "
+                "%(reason)s. Nothing was filed: fix the F24 and send it again."
+            )
+            % values,
+            attachments=attachments,
+        )
+        self.activity_schedule(
+            "mail.mail_activity_data_todo",
+            summary=_("F24 rejected: %s") % values["reason"],
+            user_id=self.env.uid,
+        )
