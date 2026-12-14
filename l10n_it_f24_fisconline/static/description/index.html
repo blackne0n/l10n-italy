@@ -414,8 +414,16 @@ Only for development or testing purpose, do not use in production.
 <div class="section" id="configuration">
 <h1><a class="toc-backref" href="#toc-entry-1">Configuration</a></h1>
 <ul class="simple">
-<li>Install the Python package <tt class="docutils literal">pyf24</tt> on the server (it is not on
-PyPI). It needs <tt class="docutils literal">cryptography</tt>, which Odoo already has.</li>
+<li>Install the Python package pyF24 on the server from its private
+repository, at a commit with <tt class="docutils literal">f24.fetch.checker()</tt> (branch <tt class="docutils literal">send</tt>,
+c9a4cb5 or later): <tt class="docutils literal">pip install <span class="pre">--no-deps</span> &lt;checkout&gt;</tt>. Never
+<tt class="docutils literal">pip install pyf24</tt> from PyPI: that name is not pyF24’s, and whoever
+registers it would get the Fisconline passwords and PINs. Without
+pyF24 the module installs, and its buttons say pyF24 is missing.</li>
+<li>pyF24 needs <tt class="docutils literal"><span class="pre">python-dateutil</span></tt> and <tt class="docutils literal"><span class="pre">python-stdnum</span></tt>, which Odoo has,
+and <tt class="docutils literal">cryptography</tt> to send. Its <tt class="docutils literal">send</tt> extra asks for
+<tt class="docutils literal"><span class="pre">cryptography&gt;=44</span></tt>, but the envelope builds with Ubuntu 24.04’s
+41.0.7: <tt class="docutils literal"><span class="pre">--no-deps</span></tt> keeps that one.</li>
 <li>The server needs HTTPS access to <tt class="docutils literal">jws.agenziaentrate.it</tt> (SOGEI’s
 files), <tt class="docutils literal">telematici.agenziaentrate.gov.it</tt> (the upload) and
 <tt class="docutils literal">iampe</tt>, <tt class="docutils literal">portale</tt>, <tt class="docutils literal">apptel.agenziaentrate.gov.it</tt> (the
@@ -428,7 +436,12 @@ updated.</li>
 <li>The Fisconline login must be the taxpayer or work on its behalf
 (“incaricato”), for both the upload and the portal.</li>
 <li>The receipt check runs in the Odoo worker that sent the F24, for 30
-minutes; a restart of the server stops it.</li>
+minutes; a restart of the server stops it. The “F24 Receipt” activity,
+scheduled at the send, stays until a receipt is applied: Check Receipt
+starts another watch.</li>
+<li>F24s already sent outside Odoo must carry their protocol (or be marked
+sent) before this module is used: an F24 in draft without a protocol
+can be sent, and pyF24’s ledger knows only the sends it made itself.</li>
 </ul>
 </div>
 <div class="section" id="usage">
@@ -463,10 +476,13 @@ searched every 2 minutes for 30 minutes with the portal session.</li>
 <td>stays Sent: the bank
 debits it on the
 payment date, the
-quietanza proves it</td>
+quietanza proves it; if
+only some of its
+payments were refused,
+an activity says so</td>
 </tr>
-<tr><td>SCARTATO, or a payment
-refused</td>
+<tr><td>SCARTATO, or every
+payment refused</td>
 <td>Rejected</td>
 <td>back to Draft, protocol
 removed; the reason is
@@ -476,10 +492,12 @@ fixed and sent again</td>
 </tr>
 <tr><td>none in 30 minutes</td>
 <td>Received</td>
-<td>an activity: <strong>Check
-Receipt</strong> asks for the
-login and searches
-again</td>
+<td>the <strong>F24 Receipt</strong>
+activity, scheduled at
+the send, stays:
+<strong>Check Receipt</strong> asks
+for the login and
+searches again</td>
 </tr>
 </tbody>
 </table>
@@ -502,6 +520,9 @@ is not read: the quietanza imported from the Cassetto fiscale proves
 the payment.</li>
 <li><tt class="docutils literal">pyf24</tt> is a private package, so this module cannot be published on
 the OCA as it is.</li>
+<li>It needs pyF24’s <tt class="docutils literal">fetch.checker()</tt> and <tt class="docutils literal">fetch.fileinternet()</tt>
+(branch <tt class="docutils literal">send</tt>): a pyF24 that bundles SOGEI’s files instead needs
+<tt class="docutils literal">sogei_files()</tt> changed.</li>
 </ul>
 </div>
 <div class="section" id="bug-tracker">

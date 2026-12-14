@@ -27,11 +27,12 @@ try:
     import f24
     from f24 import fetch
     from f24 import send as f24_send
-except ImportError:  # pragma: no cover, external_dependencies tells
+except ImportError:  # pragma: no cover, sogei_files() tells
     f24 = fetch = f24_send = None
 
 WATCH_MINUTES = 30
 POLL_SECONDS = 120
+RECEIPT_ACTIVITY = "l10n_it_f24_fisconline.activity_receipt"
 # Before the upload, nothing was filed: pyF24 maps every upload failure
 # that could have reached the Agenzia to OutcomeUnknown
 NOT_SENT = (ValueError, RuntimeError, OSError, ImportError, subprocess.SubprocessError)
@@ -41,6 +42,8 @@ def sogei_files(send=False):
     """SOGEI's checker plugin (and, to send, File Internet's `macro` and
     settings), downloaded from the Agenzia's update site as Desktop Telematico
     updates, then cached. pyF24 takes only files whose SHA-256 it pins."""
+    if not fetch:
+        raise UserError(_("pyF24 is not installed: see this module's configuration."))
     try:
         plugin = fetch.checker()
         return (plugin, *fetch.fileinternet()) if send else (plugin, None, None)
@@ -146,6 +149,7 @@ class F24(models.Model):
         ):
             record.fisconline_state = "lost"
             record.action_reset_to_draft()
+            record.activity_unlink([RECEIPT_ACTIVITY])
 
     def _fisconline_sendable(self):
         self.ensure_one()
@@ -180,7 +184,8 @@ class F24(models.Model):
         if not result.ok:
             raise UserError(_("SOGEI's checker refuses this F24: check it first."))
         previous = self.fisconline_state
-        name = f"{self.file_name}-{fields.Datetime.now():%y%m%d%H%M%S}.fcf"
+        # 29 characters at most: the longest name the portal shows is 30
+        name = f"{self.file_name[:12]}-{fields.Datetime.now():%y%m%d%H%M%S}.fcf"
         self.write(
             {
                 "fisconline_state": "sending",
@@ -210,7 +215,8 @@ class F24(models.Model):
             body = _("Already sent earlier, protocol %(protocol)s: nothing sent now.")
         except f24_send.OutcomeUnknown as error:
             self.fisconline_state = "unknown"
-            self.action_mark_sent()
+            self._fisconline_commit()
+            self._fisconline_sent()
             self.message_post(
                 body=_(
                     "Upload of %(file)s: outcome unknown (%(error)s). It may have "
@@ -225,12 +231,22 @@ class F24(models.Model):
             self.fisconline_state = previous
             self._fisconline_commit()
             raise UserError(_("Nothing was sent: %s") % error) from error
+        # the protocol first: it alone refuses a second send if what follows fails
         self.write({"protocol_number": protocol, "fisconline_state": "received"})
-        self.action_mark_sent()
+        self._fisconline_commit()
+        self._fisconline_sent()
         self.company_id.sudo().l10n_it_f24_fisconline_user = login.strip().upper()
         self.message_post(body=body % {"file": name, "protocol": protocol})
         self._fisconline_commit()
         return protocol
+
+    def _fisconline_sent(self):
+        """On its way, or maybe: freeze the file just sent (an earlier one may
+        be attached), and remind its receipt until one is applied, as a watch
+        dies with its worker."""
+        self._store_f24_file()
+        self.action_mark_sent()
+        self.activity_schedule(RECEIPT_ACTIVITY, user_id=self.env.uid)
 
     def _fisconline_commit(self):
         # The upload cannot be rolled back: what it did must outlive a later
@@ -310,9 +326,12 @@ class F24(models.Model):
                 None,
             )
             pdf = row and portal.receipt_pdf(row)
-        except (PortalError, requests.RequestException) as error:
+        except PortalError as error:
             self.message_post(body=_("Receipt check stopped: %s") % error)
             return True
+        except requests.RequestException as error:  # the network: next poll
+            _logger.warning("F24 %s: receipt search failed: %s", self.id, error)
+            row = None
         if row:
             self._fisconline_receipt(row, pdf)
             return True
@@ -321,26 +340,23 @@ class F24(models.Model):
                 body=_("No receipt in %s minutes: check it again later.")
                 % WATCH_MINUTES
             )
-            self.activity_schedule(
-                "mail.mail_activity_data_todo",
-                summary=_("Check the F24 receipt"),
-                user_id=self.env.uid,
-            )
         return last
 
     def _fisconline_receipt(self, row, pdf):
         """Apply an F24A0 receipt row. ELABORATO: accepted, which is not paid
-        yet (the bank debits on the payment date). SCARTATO, or a payment
+        yet (the bank debits on the payment date). SCARTATO, or every payment
         refused inside an ELABORATO file: rejected, nothing was filed, back to
         draft so it can be fixed and sent again."""
         protocol = row["protocolloTelematico"]
+        refused, filed = int(row.get("numDocKo") or 0), int(row.get("numDocOk") or 0)
         values = {
             "protocol": protocol,
             "code": row.get("codiceScarto") or "-",
             "reason": row.get("descrizioneScarto") or "-",
         }
         attachments = [(f"{protocol}_F24A0.pdf", pdf)] if pdf else []
-        if row["statoElaborazione"] == "ELABORATO" and not row.get("numDocKo"):
+        self.activity_unlink([RECEIPT_ACTIVITY])
+        if row["statoElaborazione"] == "ELABORATO" and (filed or not refused):
             self.write({"fisconline_state": "accepted", "protocol_number": protocol})
             self.message_post(
                 body=_(
@@ -350,9 +366,15 @@ class F24(models.Model):
                 % values,
                 attachments=attachments,
             )
+            if refused:  # some filed: never unlock a second send of those
+                self.activity_schedule(
+                    "mail.mail_activity_data_todo",
+                    summary=_("F24: %s payments refused, see the receipt") % refused,
+                    user_id=self.env.uid,
+                )
             return
         if row["statoElaborazione"] == "ELABORATO":
-            values["reason"] = _("%s payments refused") % row["numDocKo"]
+            values["reason"] = _("%s payments refused") % refused
         self.write({"fisconline_state": "rejected", "protocol_number": False})
         self.action_reset_to_draft()
         self.message_post(

@@ -11,8 +11,10 @@
     "website": "https://github.com/OCA/l10n-italy",
     "license": "AGPL-3",
     "depends": ["l10n_it_f24_base"],
-    "external_dependencies": {"python": ["pyf24", "requests"]},
+    # pyf24 is private and the name is free on PyPI: never listed here, where
+    # requirements.txt and CI would pip install whatever holds it (CONFIGURE)
     "data": [
+        "data/mail_activity_type.xml",
         "views/f24.xml",
         "views/templates.xml",
     ],

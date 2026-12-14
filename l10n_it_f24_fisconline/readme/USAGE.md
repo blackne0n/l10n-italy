@@ -13,9 +13,9 @@ The receipt decides:
 
 | Receipt | Fisconline state | F24 |
 |---------|------------------|-----|
-| ELABORATO | Accepted | stays Sent: the bank debits it on the payment date, the quietanza proves it |
-| SCARTATO, or a payment refused | Rejected | back to Draft, protocol removed; the reason is in the chatter and in an activity; it can be fixed and sent again |
-| none in 30 minutes | Received | an activity: **Check Receipt** asks for the login and searches again |
+| ELABORATO | Accepted | stays Sent: the bank debits it on the payment date, the quietanza proves it; if only some of its payments were refused, an activity says so |
+| SCARTATO, or every payment refused | Rejected | back to Draft, protocol removed; the reason is in the chatter and in an activity; it can be fixed and sent again |
+| none in 30 minutes | Received | the **F24 Receipt** activity, scheduled at the send, stays: **Check Receipt** asks for the login and searches again |
 
 When the upload's outcome is unknown (a timeout, a broken reply) the F24 is
 Sent with state Outcome Unknown and cannot be sent again: the receipt check

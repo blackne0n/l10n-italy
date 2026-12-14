@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <!-- From the send until a receipt is applied: a watch dies with its worker -->
+    <record id="activity_receipt" model="mail.activity.type">
+        <field name="name">F24 Receipt</field>
+        <field name="summary">Check the F24 receipt</field>
+        <field name="icon">fa-check-square-o</field>
+        <field name="res_model">l10n_it.f24</field>
+    </record>
+</odoo>

@@ -4,3 +4,6 @@
   read: the quietanza imported from the Cassetto fiscale proves the payment.
 - `pyf24` is a private package, so this module cannot be published on the
   OCA as it is.
+- It needs pyF24's `fetch.checker()` and `fetch.fileinternet()` (branch
+  `send`): a pyF24 that bundles SOGEI's files instead needs `sogei_files()`
+  changed.

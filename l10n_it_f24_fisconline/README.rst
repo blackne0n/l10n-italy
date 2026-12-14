@@ -65,8 +65,16 @@ draft to be fixed and sent again).
 Configuration
 =============
 
-- Install the Python package ``pyf24`` on the server (it is not on
-  PyPI). It needs ``cryptography``, which Odoo already has.
+- Install the Python package pyF24 on the server from its private
+  repository, at a commit with ``f24.fetch.checker()`` (branch ``send``,
+  c9a4cb5 or later): ``pip install --no-deps <checkout>``. Never
+  ``pip install pyf24`` from PyPI: that name is not pyF24's, and whoever
+  registers it would get the Fisconline passwords and PINs. Without
+  pyF24 the module installs, and its buttons say pyF24 is missing.
+- pyF24 needs ``python-dateutil`` and ``python-stdnum``, which Odoo has,
+  and ``cryptography`` to send. Its ``send`` extra asks for
+  ``cryptography>=44``, but the envelope builds with Ubuntu 24.04's
+  41.0.7: ``--no-deps`` keeps that one.
 - The server needs HTTPS access to ``jws.agenziaentrate.it`` (SOGEI's
   files), ``telematici.agenziaentrate.gov.it`` (the upload) and
   ``iampe``, ``portale``, ``apptel.agenziaentrate.gov.it`` (the
@@ -79,7 +87,12 @@ Configuration
 - The Fisconline login must be the taxpayer or work on its behalf
   ("incaricato"), for both the upload and the portal.
 - The receipt check runs in the Odoo worker that sent the F24, for 30
-  minutes; a restart of the server stops it.
+  minutes; a restart of the server stops it. The "F24 Receipt" activity,
+  scheduled at the send, stays until a receipt is applied: Check Receipt
+  starts another watch.
+- F24s already sent outside Odoo must carry their protocol (or be marked
+  sent) before this module is used: an F24 in draft without a protocol
+  can be sent, and pyF24's ledger knows only the sends it made itself.
 
 Usage
 =====
@@ -103,18 +116,23 @@ The receipt decides:
 | ELABORATO               | Accepted         | stays Sent: the bank    |
 |                         |                  | debits it on the        |
 |                         |                  | payment date, the       |
-|                         |                  | quietanza proves it     |
+|                         |                  | quietanza proves it; if |
+|                         |                  | only some of its        |
+|                         |                  | payments were refused,  |
+|                         |                  | an activity says so     |
 +-------------------------+------------------+-------------------------+
-| SCARTATO, or a payment  | Rejected         | back to Draft, protocol |
-| refused                 |                  | removed; the reason is  |
+| SCARTATO, or every      | Rejected         | back to Draft, protocol |
+| payment refused         |                  | removed; the reason is  |
 |                         |                  | in the chatter and in   |
 |                         |                  | an activity; it can be  |
 |                         |                  | fixed and sent again    |
 +-------------------------+------------------+-------------------------+
-| none in 30 minutes      | Received         | an activity: **Check    |
-|                         |                  | Receipt** asks for the  |
-|                         |                  | login and searches      |
-|                         |                  | again                   |
+| none in 30 minutes      | Received         | the **F24 Receipt**     |
+|                         |                  | activity, scheduled at  |
+|                         |                  | the send, stays:        |
+|                         |                  | **Check Receipt** asks  |
+|                         |                  | for the login and       |
+|                         |                  | searches again          |
 +-------------------------+------------------+-------------------------+
 
 When the upload's outcome is unknown (a timeout, a broken reply) the F24
@@ -137,6 +155,9 @@ Known issues / Roadmap
   the payment.
 - ``pyf24`` is a private package, so this module cannot be published on
   the OCA as it is.
+- It needs pyF24's ``fetch.checker()`` and ``fetch.fileinternet()``
+  (branch ``send``): a pyF24 that bundles SOGEI's files instead needs
+  ``sogei_files()`` changed.
 
 Bug Tracker
 ===========

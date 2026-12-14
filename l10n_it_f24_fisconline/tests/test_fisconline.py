@@ -1,8 +1,9 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 import re
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, create_autospec, patch
 
 import f24
+import requests
 from f24 import send as f24_send
 from f24.api import Diagnostic, Result
 
@@ -10,6 +11,7 @@ from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
+from ..models.f24 import RECEIPT_ACTIVITY, sogei_files
 from ..portal import Portal, PortalError
 
 MODULE = "odoo.addons.l10n_it_f24_fisconline.models.f24"
@@ -118,7 +120,8 @@ class TestFisconline(Common, TransactionCase):
             self.addCleanup(patcher.stop)
 
     def _send(self, result=None, error=None):
-        upload = Mock(side_effect=error, return_value=result)
+        # pyF24's signature: a renamed argument fails here, not at the Agenzia
+        upload = create_autospec(f24_send.send, side_effect=error, return_value=result)
         with patch.object(f24_send, "send", upload):
             return self.f24._fisconline_send(**SECRETS), upload
 
@@ -129,6 +132,11 @@ class TestFisconline(Common, TransactionCase):
             + messages.tracking_value_ids.mapped("new_value_char")
         )
 
+    def _receipt_activity(self):
+        return self.f24.activity_ids.filtered(
+            lambda a: a.activity_type_id == self.env.ref(RECEIPT_ACTIVITY)
+        )
+
     def test_check(self):
         self.assertEqual(
             self.f24.action_fisconline_check()["params"]["type"], "success"
@@ -137,7 +145,20 @@ class TestFisconline(Common, TransactionCase):
             with self.assertRaisesRegex(UserError, "E004 V V_E1_C4"):
                 self.f24.action_fisconline_check()
 
+    def test_no_pyf24(self):
+        with patch(f"{MODULE}.fetch", None):
+            with self.assertRaisesRegex(UserError, "pyF24 is not installed"):
+                sogei_files()
+
     def test_send(self):
+        self.f24.attach_id = self.env["ir.attachment"].create(
+            {
+                "name": "old.f24",
+                "raw": b"an earlier file",
+                "res_model": self.f24._name,
+                "res_id": self.f24.id,
+            }
+        )
         protocol, upload = self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
         self.assertEqual(protocol, PROTOCOL)
         self.assertRecordValues(
@@ -150,8 +171,9 @@ class TestFisconline(Common, TransactionCase):
                 }
             ],
         )
-        self.assertRegex(self.f24.fisconline_file, r"^Ritenute-novembre-\d{12}\.fcf$")
-        self.assertTrue(self.f24.attach_id)
+        self.assertRegex(self.f24.fisconline_file, r"^Ritenute-nov-\d{12}\.fcf$")
+        self.assertEqual(self.f24.attach_id.raw, upload.call_args.args[0])
+        self.assertTrue(self._receipt_activity())
         kwargs = upload.call_args.kwargs
         self.assertEqual(upload.call_args.args[0], self.f24._get_f24_file_content())
         # passed as typed: pyF24 normalises them
@@ -210,6 +232,7 @@ class TestFisconline(Common, TransactionCase):
         self.assertRecordValues(
             self.f24, [{"state": "draft", "fisconline_state": "lost"}]
         )
+        self.assertFalse(self._receipt_activity())
         _protocol, upload = self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
         self.assertTrue(upload.call_args.kwargs["again"])
 
@@ -232,6 +255,7 @@ class TestFisconline(Common, TransactionCase):
         self.assertIn(
             f"{PROTOCOL}_F24A0.pdf", self.f24.message_ids.attachment_ids.mapped("name")
         )
+        self.assertFalse(self.f24.activity_ids)
 
     def test_receipt_rejected(self):
         self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
@@ -263,13 +287,24 @@ class TestFisconline(Common, TransactionCase):
             self.f24, [{"state": "draft", "fisconline_state": "rejected"}]
         )
         self.assertIn("1 payments refused", self._messages())
+        # one of two refused: the other was filed, so no second send
+        _protocol, upload = self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.assertTrue(upload.call_args.kwargs["again"])
+        self.f24._fisconline_poll(FakePortal([row(numDocOk=1, numDocKo=1)]))
+        self.assertRecordValues(
+            self.f24, [{"state": "sent", "fisconline_state": "accepted"}]
+        )
+        self.assertIn("payments refused", self.f24.activity_ids[-1:].summary)
 
     def test_poll_waits_then_stops(self):
         self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
         self.assertFalse(self.f24._fisconline_poll(FakePortal()))
-        self.assertFalse(self.f24.activity_ids)
+        network = requests.ConnectionError("connection reset")
+        self.assertFalse(self.f24._fisconline_poll(FakePortal(error=network)))
         self.assertTrue(self.f24._fisconline_poll(FakePortal(), last=True))
-        self.assertEqual(self.f24.activity_ids.summary, "Check the F24 receipt")
+        self.assertIn("No receipt in 30 minutes", self._messages())
+        self.assertEqual(self._receipt_activity().summary, "Check the F24 receipt")
+        self.assertNotIn("Receipt check stopped", self._messages())
         error = PortalError("/rs/ricevute/ricerca: HTTP 401, the session has ended")
         self.assertTrue(self.f24._fisconline_poll(FakePortal(error=error)))
         self.assertIn("Receipt check stopped", self._messages())

@@ -1,5 +1,12 @@
-- Install the Python package `pyf24` on the server (it is not on PyPI). It
-  needs `cryptography`, which Odoo already has.
+- Install the Python package pyF24 on the server from its private
+  repository, at a commit with `f24.fetch.checker()` (branch `send`,
+  c9a4cb5 or later): `pip install --no-deps <checkout>`. Never
+  `pip install pyf24` from PyPI: that name is not pyF24's, and whoever
+  registers it would get the Fisconline passwords and PINs. Without pyF24
+  the module installs, and its buttons say pyF24 is missing.
+- pyF24 needs `python-dateutil` and `python-stdnum`, which Odoo has, and
+  `cryptography` to send. Its `send` extra asks for `cryptography>=44`, but
+  the envelope builds with Ubuntu 24.04's 41.0.7: `--no-deps` keeps that one.
 - The server needs HTTPS access to `jws.agenziaentrate.it` (SOGEI's files),
   `telematici.agenziaentrate.gov.it` (the upload) and `iampe`, `portale`,
   `apptel.agenziaentrate.gov.it` (the receipts). SOGEI's `macro` runs on
@@ -11,4 +18,9 @@
 - The Fisconline login must be the taxpayer or work on its behalf
   ("incaricato"), for both the upload and the portal.
 - The receipt check runs in the Odoo worker that sent the F24, for 30
-  minutes; a restart of the server stops it.
+  minutes; a restart of the server stops it. The "F24 Receipt" activity,
+  scheduled at the send, stays until a receipt is applied: Check Receipt
+  starts another watch.
+- F24s already sent outside Odoo must carry their protocol (or be marked
+  sent) before this module is used: an F24 in draft without a protocol can
+  be sent, and pyF24's ledger knows only the sends it made itself.
