@@ -7,4 +7,16 @@
         <field name="icon">fa-check-square-o</field>
         <field name="res_model">l10n_it.f24</field>
     </record>
+    <!-- From the nightly check until the quietanza is imported -->
+    <record id="activity_quietanza" model="mail.activity.type">
+        <field name="name">F24 Quietanza</field>
+        <field name="summary">Import the F24 quietanza</field>
+        <field name="icon">fa-download</field>
+        <field name="res_model">l10n_it.f24</field>
+        <field name="default_note" type="html">
+            <p>The Cassetto fiscale should show its quietanza by now: <a
+                href="/l10n_it_f24_fisconline/quietanze"
+            >import the quietanze</a> with the Fisconline login.</p>
+        </field>
+    </record>
 </odoo>

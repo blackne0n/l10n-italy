@@ -26,3 +26,16 @@ An F24 is never sent twice: besides these states, pyF24 keeps a ledger of the
 payments sent (`~/.local/state/f24/sent.jsonl` of the user running Odoo,
 shared by every database on the server) and refuses the same payments again
 unless the receipt rejected them.
+
+Quietanze come from the Cassetto fiscale ("Elenco modelli F24"), a few days
+after the bank's debit:
+
+- **Accounting > F24 Quietanze** asks for the Fisconline login and imports,
+  through the F24 importer, the quietanze of the last 60 days that no F24
+  holds yet: the F24 with their protocol (or, without one, their payment date
+  and amount) becomes Paid when it has no accounting entry, and stops
+  awaiting a receipt. A quietanza of an F24 nobody tracked creates it.
+- Every receipt check does the same at its end, with its session.
+- Each night, without logging in, an **F24 Quietanza** activity goes on every
+  sent F24 whose payment date is 5 days past and that has no quietanza; its
+  note links to the import page.

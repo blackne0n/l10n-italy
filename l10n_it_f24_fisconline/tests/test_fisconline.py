@@ -1,4 +1,5 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
+import datetime
 import re
 from unittest.mock import Mock, create_autospec, patch
 
@@ -7,12 +8,14 @@ import requests
 from f24 import send as f24_send
 from f24.api import Diagnostic, Result
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
-from ..models.f24 import RECEIPT_ACTIVITY, sogei_files
-from ..portal import Portal, PortalError
+from odoo.addons.l10n_it_f24_base.tests.test_f24 import quietanza
+
+from ..models.f24 import QUIETANZA_ACTIVITY, RECEIPT_ACTIVITY, sogei_files
+from ..portal import Portal, PortalError, parse_quietanze
 
 MODULE = "odoo.addons.l10n_it_f24_fisconline.models.f24"
 CF = "12345670546"  # synthetic partita IVA
@@ -48,9 +51,28 @@ def row(state="ELABORATO", protocol=PROTOCOL, name="x.fcf", **values):
     )
 
 
+PAID = "27011812345678901"  # the protocol of the base tests' quietanza
+# The Cassetto's "Elenco modelli F24" as it writes it: days without their
+# leading zero, a row without its </tr>, a payment with no quietanza
+VERS = """<table class="table table-hover"><tr><th id="data">Data versamento</th>
+<th id="protocollo">Protocollo telematico</th><th id="stampa">Quietanza</th></tr>
+<tr> <th> 9/12/2026 </th><TD headers="numero"> 1 </td>
+<TD headers="importo" class="text-right"> 1.189,96 &euro; </td>
+<td headers="protocollo"> 27011812345678901/000001 </td><td headers="stampa">
+<a href="/cassfisc-web/CassettoFiscaleServlet?Ric=DetF24&amp;Anno=2026&amp;indice=0\
+&amp;dataDal=&amp;dataAl=&amp;stampa=Q">pdf</a></td>
+<tr> <th> 16/11/2026 </th><TD headers="importo"> 120,00 &euro; </td>
+<td headers="protocollo"> </td><td headers="stampa"> </td></TR>
+<tr> <th> 30/12/2025 </th><TD headers="importo"> 1.000,00 &euro; </td>
+<td headers="protocollo"> 25123000000000002/000001 </td><td headers="stampa">
+<a href="/cassfisc-web/CassettoFiscaleServlet?Ric=DetF24&Anno=2026&indice=2\
+&dataDal=&dataAl=&stampa=Q">pdf</a></td></TR></table>"""
+
+
 class FakePortal:
-    def __init__(self, rows=(), error=None):
+    def __init__(self, rows=(), error=None, paid=(), pdf=b""):
         self.rows, self.error = list(rows), error
+        self.paid, self.pdf, self.downloads = list(paid), pdf, []
 
     def receipts(self, since, until):
         if self.error:
@@ -59,6 +81,21 @@ class FakePortal:
 
     def receipt_pdf(self, row):
         return b"%PDF-1.4 receipt"
+
+    def open_cassetto(self):
+        pass
+
+    def quietanze(self, year):
+        return [r for r in self.paid if r["date"].year == year]
+
+    def quietanza_pdf(self, row):
+        self.downloads.append(row["protocol"])
+        return self.pdf
+
+
+def paid_row(protocol=PAID, days_ago=5):
+    day = fields.Date.today() - datetime.timedelta(days=days_ago)
+    return {"date": day, "amount": 1189.96, "protocol": protocol, "url": "/q"}
 
 
 class Common:
@@ -362,6 +399,69 @@ class TestFisconline(Common, TransactionCase):
         )
         self.assertTrue(fcf.startswith(f24_send.HEADER))
 
+    def test_quietanze(self):
+        """Through the F24 importer: the sent F24 is matched by protocol and
+        stops awaiting a receipt; old, held or foreign rows are not fetched."""
+        self._send(f24_send.Receipt(PAID, "00 ok"))
+        portal = FakePortal(
+            paid=[paid_row(), paid_row("26090100000000005", days_ago=90)],
+            pdf=quietanza(),
+        )
+        done, notes = self.f24._fisconline_quietanze(portal, self.company)
+        self.assertEqual((done, notes, portal.downloads), (self.f24, [], [PAID]))
+        self.assertEqual(self.f24.fisconline_state, "accepted")
+        self.assertFalse(self._receipt_activity())
+        self.assertIn(
+            f"{PAID}_quietanza.pdf",
+            self.f24.sudo().message_ids.attachment_ids.mapped("name"),
+        )
+        self.assertFalse(self.f24._fisconline_quietanze(portal, self.company)[0])
+        self.assertEqual(portal.downloads, [PAID])  # held: not downloaded again
+        # the Cassetto gave the quietanza of another row: skipped, said why
+        portal = FakePortal(paid=[paid_row("27011800000000002")], pdf=quietanza())
+        done, notes = self.f24._fisconline_quietanze(portal, self.company)
+        self.assertFalse(done)
+        self.assertIn("another document", notes[0])
+
+    def test_quietanza_of_lost_f24(self):
+        """An F24 whose upload never showed a receipt but whose quietanza did:
+        paid, so it is no longer sendable."""
+        # the base tests' quietanza: same payment date, this amount, no protocol
+        self.f24.f24line_ids.debit = 1189.96
+        self._send(error=f24_send.OutcomeUnknown("upload interrupted"))
+        self.f24.action_fisconline_lost()
+        done, _notes = self.f24._fisconline_quietanze(
+            FakePortal(paid=[paid_row()], pdf=quietanza()), self.company
+        )
+        self.assertEqual(done, self.f24)
+        self.assertRecordValues(
+            self.f24, [{"protocol_number": PAID, "fisconline_state": "accepted"}]
+        )
+        with self.assertRaises(UserError):
+            self.f24._fisconline_sendable()
+
+    def test_quietanze_due(self):
+        """The nightly check: no login, one activity per F24 whose quietanza
+        should be in the Cassetto by now, gone once it is imported."""
+        self._send(f24_send.Receipt(PAID, "00 ok"))
+        self.f24.payment_date = fields.Date.today() - datetime.timedelta(days=10)
+        due = self.env.ref(QUIETANZA_ACTIVITY)
+        self.f24._cron_fisconline_quietanze()
+        self.f24._cron_fisconline_quietanze()
+        self.assertEqual(
+            len(self.f24.activity_ids.filtered(lambda a: a.activity_type_id == due)), 1
+        )
+        self.assertIn(
+            "/l10n_it_f24_fisconline/quietanze",
+            self.f24.activity_ids.filtered(lambda a: a.activity_type_id == due).note,
+        )
+        self.f24._fisconline_quietanze(
+            FakePortal(paid=[paid_row()], pdf=quietanza()), self.company
+        )
+        self.assertNotIn(due, self.f24.activity_ids.activity_type_id)
+        self.f24._cron_fisconline_quietanze()
+        self.assertNotIn(due, self.f24.activity_ids.activity_type_id)
+
 
 @tagged("post_install", "-at_install")
 class TestPortal(TransactionCase):
@@ -378,6 +478,21 @@ class TestPortal(TransactionCase):
         self.assertIn("INVALID_CREDENTIALS", str(raised.exception))
         self.assertNotIn("Never-Stored-1", str(raised.exception))
         self.assertEqual(post.call_args.kwargs["json"]["username"], "RSSMRA80A01H501U")
+
+    def test_parse_quietanze(self):
+        rows = parse_quietanze(VERS)
+        self.assertEqual(
+            [(r["date"], r["amount"], r["protocol"]) for r in rows],
+            [
+                (datetime.date(2026, 12, 9), 1189.96, PAID),
+                (datetime.date(2025, 12, 30), 1000.0, "25123000000000002"),
+            ],
+        )
+        self.assertEqual(
+            rows[0]["url"],
+            "/cassfisc-web/CassettoFiscaleServlet?Ric=DetF24&Anno=2026&indice=0"
+            "&dataDal=&dataAl=&stampa=Q",
+        )
 
 
 @tagged("post_install", "-at_install")
@@ -408,3 +523,24 @@ class TestPage(Common, HttpCase):
         )
         self.assertEqual(watched.call_args.args, tuple(LOGIN.values()))
         self.assertNotIn("Never-Stored-1", self.url_open(url).text)
+
+    def test_quietanze_page(self):
+        self.authenticate("f24manager", "f24manager")
+        url = "/l10n_it_f24_fisconline/quietanze"
+        page = self.url_open(url)
+        self.assertIn("Quietanze of", page.text)
+        self.assertNotIn('name="file_pin"', page.text)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
+        model = type(self.env["l10n_it.f24"])
+        with patch.object(
+            model,
+            "_fisconline_import_quietanze",
+            return_value=(self.f24, ["x: not an F24 of this company."]),
+        ) as imported:
+            reply = self.url_open(
+                url, data={"csrf_token": token, "user": LOGIN["login"], **LOGIN}
+            )
+        self.assertIn("1 quietanze imported", reply.text)
+        self.assertIn("not an F24 of this company", reply.text)
+        self.assertNotIn("Never-Stored-1", reply.text)
+        self.assertEqual(imported.call_args.args[1:], tuple(LOGIN.values()))

@@ -425,9 +425,10 @@ and <tt class="docutils literal">cryptography</tt> to send. Its <tt class="docut
 <tt class="docutils literal"><span class="pre">cryptography&gt;=44</span></tt>, but the envelope builds with Ubuntu 24.04’s
 41.0.7: <tt class="docutils literal"><span class="pre">--no-deps</span></tt> keeps that one.</li>
 <li>The server needs HTTPS access to <tt class="docutils literal">jws.agenziaentrate.it</tt> (SOGEI’s
-files), <tt class="docutils literal">telematici.agenziaentrate.gov.it</tt> (the upload) and
-<tt class="docutils literal">iampe</tt>, <tt class="docutils literal">portale</tt>, <tt class="docutils literal">apptel.agenziaentrate.gov.it</tt> (the
-receipts). SOGEI’s <tt class="docutils literal">macro</tt> runs on x86-64 Linux and macOS only.</li>
+files), <tt class="docutils literal">telematici.agenziaentrate.gov.it</tt> (the upload), <tt class="docutils literal">iampe</tt>,
+<tt class="docutils literal">portale</tt>, <tt class="docutils literal">apptel.agenziaentrate.gov.it</tt> (the receipts) and
+<tt class="docutils literal">cassetto.agenziaentrate.gov.it</tt> (the quietanze). SOGEI’s <tt class="docutils literal">macro</tt>
+runs on x86-64 Linux and macOS only.</li>
 <li>SOGEI’s files are downloaded at each check and send into
 <tt class="docutils literal"><span class="pre">~/.cache/f24</span></tt> of the user running Odoo. pyF24 accepts only the
 versions it was verified on: after a SOGEI release that pyF24 does not
@@ -509,6 +510,20 @@ receipts on the portal show no such file: it allows a second send.</p>
 of the payments sent (<tt class="docutils literal"><span class="pre">~/.local/state/f24/sent.jsonl</span></tt> of the user
 running Odoo, shared by every database on the server) and refuses the
 same payments again unless the receipt rejected them.</p>
+<p>Quietanze come from the Cassetto fiscale (“Elenco modelli F24”), a few
+days after the bank’s debit:</p>
+<ul class="simple">
+<li><strong>Accounting &gt; F24 Quietanze</strong> asks for the Fisconline login and
+imports, through the F24 importer, the quietanze of the last 60 days
+that no F24 holds yet: the F24 with their protocol (or, without one,
+their payment date and amount) becomes Paid when it has no accounting
+entry, and stops awaiting a receipt. A quietanza of an F24 nobody
+tracked creates it.</li>
+<li>Every receipt check does the same at its end, with its session.</li>
+<li>Each night, without logging in, an <strong>F24 Quietanza</strong> activity goes on
+every sent F24 whose payment date is 5 days past and that has no
+quietanza; its note links to the import page.</li>
+</ul>
 </div>
 <div class="section" id="known-issues-roadmap">
 <h1><a class="toc-backref" href="#toc-entry-3">Known issues / Roadmap</a></h1>
@@ -523,6 +538,15 @@ the OCA as it is.</li>
 <li>It needs pyF24’s <tt class="docutils literal">fetch.checker()</tt> and <tt class="docutils literal">fetch.fileinternet()</tt>
 (branch <tt class="docutils literal">send</tt>): a pyF24 that bundles SOGEI’s files instead needs
 <tt class="docutils literal">sogei_files()</tt> changed.</li>
+<li>The nightly check does not import: that needs a login, and this module
+stores no password and no PIN.</li>
+<li>Seen live on 12/12/2026 only by research scripts: the Cassetto’s
+default list (<tt class="docutils literal">Ric=VERS</tt>). This module asks for
+<tt class="docutils literal">Ric=F24&amp;Anno=YYYY</tt>, the year links of that page, and reads the PDF
+link of each row in the list it just fetched; the protocol in each PDF
+must be that row’s.</li>
+<li>The importer has read one single-line Erario quietanza from the
+Cassetto: quietanze with more sections are untested.</li>
 </ul>
 </div>
 <div class="section" id="bug-tracker">

@@ -15,6 +15,7 @@
     # requirements.txt and CI would pip install whatever holds it (CONFIGURE)
     "data": [
         "data/mail_activity_type.xml",
+        "data/ir_cron.xml",
         "views/f24.xml",
         "views/templates.xml",
     ],

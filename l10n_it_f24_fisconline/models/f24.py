@@ -12,12 +12,15 @@ import logging
 import subprocess
 import threading
 import time
+from datetime import timedelta
 
 import requests
 from stdnum.it import codicefiscale
 
-from odoo import _, api, fields, models, modules
+from odoo import Command, _, api, fields, models, modules
 from odoo.exceptions import AccessError, UserError
+
+from odoo.addons.l10n_it_f24_base.wizards.f24_import import parse_f24_pdf
 
 from ..portal import Portal, PortalError
 
@@ -33,6 +36,9 @@ except ImportError:  # pragma: no cover, sogei_files() tells
 WATCH_MINUTES = 30
 POLL_SECONDS = 120
 RECEIPT_ACTIVITY = "l10n_it_f24_fisconline.activity_receipt"
+QUIETANZA_ACTIVITY = "l10n_it_f24_fisconline.activity_quietanza"
+QUIETANZA_DAYS = 60  # how far back an import looks: bounds a first run
+QUIETANZA_LAG = 5  # days after the payment date before the Cassetto shows it
 # Before the upload, nothing was filed: pyF24 maps every upload failure
 # that could have reached the Agenzia to OutcomeUnknown
 NOT_SENT = (ValueError, RuntimeError, OSError, ImportError, subprocess.SubprocessError)
@@ -262,16 +268,7 @@ class F24(models.Model):
         self.ensure_one()
         if self.fisconline_state not in ("sending", "unknown", "received"):
             raise UserError(_("No receipt is awaited for this F24."))
-        portal = Portal()
-        try:
-            portal.login(login, password, login_pin)
-            # the taxpayer of record A, the one the file was sent for
-            portal.work_for(
-                codicefiscale.compact(self.company_id.partner_id.l10n_it_codice_fiscale)
-            )
-        except (PortalError, requests.RequestException) as error:
-            portal.logout()
-            raise UserError(_("Receipt check not started: %s") % error) from error
+        portal = self._fisconline_portal(self.company_id, login, password, login_pin)
         registry, uid, model, f24_id = (
             self.env.registry,
             self.env.uid,
@@ -292,12 +289,146 @@ class F24(models.Model):
             except Exception:
                 _logger.exception("F24 %s: receipt check stopped", f24_id)
             finally:
+                try:  # still logged in: bring in the quietanze as well
+                    with registry.cursor() as cr:
+                        F24 = api.Environment(cr, uid, {})[model]
+                        F24._fisconline_quietanze(portal, F24.browse(f24_id).company_id)
+                except (PortalError, requests.RequestException) as error:
+                    _logger.info("F24 %s: quietanze not imported: %s", f24_id, error)
+                except Exception:
+                    _logger.exception("F24 %s: quietanze not imported", f24_id)
                 portal.logout()
 
         thread = threading.Thread(
             target=watch, name=f"f24-receipt-{f24_id}", daemon=True
         )
         self.env.cr.postcommit.add(thread.start)
+
+    @api.model
+    def _fisconline_portal(self, company, login, password, login_pin):
+        """A portal session working for `company`, the taxpayer of record A.
+        The password and the PIN end here: the session holds cookies only."""
+        portal = Portal()
+        try:
+            portal.login(login, password, login_pin)
+            portal.work_for(
+                codicefiscale.compact(company.partner_id.l10n_it_codice_fiscale)
+            )
+        except (PortalError, requests.RequestException) as error:
+            portal.logout()
+            raise UserError(_("Not logged in to Fisconline: %s") % error) from error
+        return portal
+
+    @api.model
+    def _fisconline_import_quietanze(self, company, login, password, login_pin):
+        """Log in, import the Cassetto's new quietanze, log out."""
+        portal = self._fisconline_portal(company, login, password, login_pin)
+        try:
+            return self._fisconline_quietanze(portal, company)
+        except (PortalError, requests.RequestException) as error:
+            raise UserError(_("Cassetto fiscale: %s") % error) from error
+        finally:
+            portal.logout()
+
+    @api.model
+    def _fisconline_quietanze(self, portal, company, since=None):
+        """Import, through the F24 importer, the quietanze of the Cassetto
+        fiscale paid since `since` (QUIETANZA_DAYS ago by default) that no F24
+        holds yet. Returns the F24s that got one, and what was skipped."""
+        F24 = self.browse().with_company(company)
+        today = fields.Date.context_today(self)
+        since = since or today - timedelta(days=QUIETANZA_DAYS)
+        sent = F24.search(
+            [("company_id", "=", company.id), ("protocol_number", "!=", False)]
+        )
+        held = set(sent._fisconline_quietanza_held().mapped("protocol_number"))
+        portal.open_cassetto()
+        done, notes = F24, []
+        for year in range(since.year, today.year + 1):
+            for row in portal.quietanze(year):  # its PDFs before the next year
+                if row["date"] < since or row["protocol"] in held:
+                    continue
+                pdf = portal.quietanza_pdf(row)
+                doc = parse_f24_pdf(pdf)
+                if not doc or (doc["kind"], doc.get("protocol")) != (
+                    "quietanza",
+                    row["protocol"],
+                ):
+                    notes.append(
+                        _("%s: the Cassetto gave another document.") % row["protocol"]
+                    )
+                    continue
+                wizard = (
+                    self.env["l10n_it.f24.import"]
+                    .with_company(company)
+                    .create(
+                        {
+                            "attachment_ids": [
+                                Command.create(
+                                    {
+                                        "name": f"{row['protocol']}_quietanza.pdf",
+                                        "raw": pdf,
+                                    }
+                                )
+                            ]
+                        }
+                    )
+                )
+                try:
+                    wizard.action_import()
+                except UserError as error:
+                    notes.append(f"{row['protocol']}: {error.args[0]}")
+                    continue
+                finally:
+                    wizard.attachment_ids.unlink()  # the chatter keeps a copy
+                held.add(row["protocol"])
+                f24 = F24.search(
+                    [
+                        ("company_id", "=", company.id),
+                        ("protocol_number", "=", row["protocol"]),
+                    ],
+                    limit=1,
+                )
+                if f24.fisconline_state not in (False, "accepted"):
+                    f24.fisconline_state = "accepted"  # paid: never sent again
+                f24.activity_unlink([RECEIPT_ACTIVITY, QUIETANZA_ACTIVITY])
+                done |= f24
+        return done, notes
+
+    def _fisconline_quietanza_held(self):
+        """Those of these F24s that are paid or hold a quietanza."""
+        named = set(
+            self.env["ir.attachment"]
+            .search(
+                [
+                    ("res_model", "=", self._name),
+                    ("res_id", "in", self.ids),
+                    ("name", "ilike", "quietanza"),
+                ]
+            )
+            .mapped("res_id")
+        )
+        return self.filtered(lambda f: f.state == "paid" or f.id in named)
+
+    @api.model
+    def _cron_fisconline_quietanze(self):
+        """Nightly, without a login: an activity on each F24 whose quietanza
+        the Cassetto should show by now. Its note links to the import page."""
+        due = self.search(
+            [
+                ("state", "in", ("sent", "confirmed")),
+                ("protocol_number", "!=", False),
+                (
+                    "payment_date",
+                    "<=",
+                    fields.Date.context_today(self) - timedelta(days=QUIETANZA_LAG),
+                ),
+            ]
+        )
+        kind = self.env.ref(QUIETANZA_ACTIVITY)
+        for f24 in due - due._fisconline_quietanza_held():
+            if kind not in f24.activity_ids.activity_type_id:
+                f24.activity_schedule(QUIETANZA_ACTIVITY, user_id=f24.create_uid.id)
 
     def _fisconline_poll(self, portal, last=False):
         """One search of the receipts. True when the watch is over: a receipt

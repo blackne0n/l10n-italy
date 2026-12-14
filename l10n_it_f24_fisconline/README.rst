@@ -76,9 +76,10 @@ Configuration
   ``cryptography>=44``, but the envelope builds with Ubuntu 24.04's
   41.0.7: ``--no-deps`` keeps that one.
 - The server needs HTTPS access to ``jws.agenziaentrate.it`` (SOGEI's
-  files), ``telematici.agenziaentrate.gov.it`` (the upload) and
-  ``iampe``, ``portale``, ``apptel.agenziaentrate.gov.it`` (the
-  receipts). SOGEI's ``macro`` runs on x86-64 Linux and macOS only.
+  files), ``telematici.agenziaentrate.gov.it`` (the upload), ``iampe``,
+  ``portale``, ``apptel.agenziaentrate.gov.it`` (the receipts) and
+  ``cassetto.agenziaentrate.gov.it`` (the quietanze). SOGEI's ``macro``
+  runs on x86-64 Linux and macOS only.
 - SOGEI's files are downloaded at each check and send into
   ``~/.cache/f24`` of the user running Odoo. pyF24 accepts only the
   versions it was verified on: after a SOGEI release that pyF24 does not
@@ -145,6 +146,20 @@ of the payments sent (``~/.local/state/f24/sent.jsonl`` of the user
 running Odoo, shared by every database on the server) and refuses the
 same payments again unless the receipt rejected them.
 
+Quietanze come from the Cassetto fiscale ("Elenco modelli F24"), a few
+days after the bank's debit:
+
+- **Accounting > F24 Quietanze** asks for the Fisconline login and
+  imports, through the F24 importer, the quietanze of the last 60 days
+  that no F24 holds yet: the F24 with their protocol (or, without one,
+  their payment date and amount) becomes Paid when it has no accounting
+  entry, and stops awaiting a receipt. A quietanza of an F24 nobody
+  tracked creates it.
+- Every receipt check does the same at its end, with its session.
+- Each night, without logging in, an **F24 Quietanza** activity goes on
+  every sent F24 whose payment date is 5 days past and that has no
+  quietanza; its note links to the import page.
+
 Known issues / Roadmap
 ======================
 
@@ -158,6 +173,15 @@ Known issues / Roadmap
 - It needs pyF24's ``fetch.checker()`` and ``fetch.fileinternet()``
   (branch ``send``): a pyF24 that bundles SOGEI's files instead needs
   ``sogei_files()`` changed.
+- The nightly check does not import: that needs a login, and this module
+  stores no password and no PIN.
+- Seen live on 12/12/2026 only by research scripts: the Cassetto's
+  default list (``Ric=VERS``). This module asks for
+  ``Ric=F24&Anno=YYYY``, the year links of that page, and reads the PDF
+  link of each row in the list it just fetched; the protocol in each PDF
+  must be that row's.
+- The importer has read one single-line Erario quietanza from the
+  Cassetto: quietanze with more sections are untested.
 
 Bug Tracker
 ===========

@@ -3,12 +3,16 @@
 login the way its web pages do. No Odoo here.
 
 Portal(): login() once, work_for() the taxpayer, receipts() and
-receipt_pdf() as often as needed, logout(). After login() the object holds
-the session cookies only: the password and the PIN are not kept."""
+receipt_pdf() as often as needed, open_cassetto() then quietanze() and
+quietanza_pdf() for the Cassetto fiscale, logout(). After login() the object
+holds the session cookies only: the password and the PIN are not kept."""
 
 import base64
 import contextlib
+import datetime
+import html
 import json
+import re
 import time
 
 import requests
@@ -16,10 +20,20 @@ import requests
 IAM = "https://iampe.agenziaentrate.gov.it"
 PORTALE = "https://portale.agenziaentrate.gov.it/portale-rest"
 RICEVUTE = "https://apptel.agenziaentrate.gov.it/ricevute-rest"
+CASSETTO = "https://cassetto.agenziaentrate.gov.it"
+CASSHOME = f"{CASSETTO}/casshome-rest"
 REFERER = {
     PORTALE: "https://portale.agenziaentrate.gov.it/PortaleWeb/home",
     RICEVUTE: "https://apptel.agenziaentrate.gov.it/RicevuteComunicazioniWeb/ricevute",
+    CASSHOME: f"{CASSETTO}/",
 }
+# A row of the Cassetto's "Elenco modelli F24": payment date, balance,
+# protocol/progressive and, once the bank has debited it, the quietanza link
+ROW = re.compile(r"<tr\b", re.I)  # split on it: not every row has its </tr>
+ROW_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")  # 16/1/2026 too
+ROW_AMOUNT = re.compile(r'headers="importo"[^>]*>\s*([\d.]+,\d\d)', re.I)
+ROW_PROTOCOL = re.compile(r'headers="protocollo"[^>]*>\s*(\d{17})', re.I)
+ROW_PDF = re.compile(r'href="([^"]*Ric=DetF24[^"]*stampa=Q)"', re.I)
 UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
@@ -134,6 +148,42 @@ class Portal:
         data = (body.get("file") or {}).get("fileBase64")
         return base64.b64decode(data) if data else None
 
+    def open_cassetto(self):
+        """After work_for(): the Cassetto fiscale. initLight first, or
+        initCassetto answers 409 and the Cassetto pages 417."""
+        for path in ("/rs/initLight", "/rs/initCassetto"):
+            r = self._call(CASSHOME, "GET", path)
+            if r.status_code >= 400:
+                raise PortalError(f"Cassetto {path}: HTTP {r.status_code}")
+
+    def quietanze(self, year):
+        """The F24s of `year` that the Cassetto shows with a quietanza: dicts
+        date, amount, protocol, url. Download a url before listing another
+        year: it holds the row's position in this list."""
+        page = self._page(f"/cassfisc-web/CassettoFiscaleServlet?Ric=F24&Anno={year}")
+        return parse_quietanze(page.content.decode("iso-8859-1"))
+
+    def quietanza_pdf(self, row):
+        r = self._page(row["url"])
+        if not r.headers.get("content-type", "").startswith("application/pdf"):
+            raise PortalError(f"quietanza {row['protocol']}: no PDF")
+        return r.content
+
+    def _page(self, path):
+        """A page of the Cassetto's servlet: HTML, not the JSON of _call()."""
+        r = self.http.get(
+            f"{CASSETTO}{path}",
+            headers={
+                "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+                "Referer": f"{CASSETTO}/CassHomeWeb/",
+            },
+            timeout=self.timeout,
+            allow_redirects=False,
+        )
+        if r.status_code != 200:
+            raise PortalError(f"Cassetto: HTTP {r.status_code}, the session has ended")
+        return r
+
     def logout(self):
         siamp = next((c.value for c in self.http.cookies if c.name == "SIAMP"), "")
         with contextlib.suppress(requests.RequestException):  # the session ends anyway
@@ -160,6 +210,25 @@ class Portal:
         if r.status_code in (401, 403) or 300 <= r.status_code < 400:
             raise PortalError(f"{path}: HTTP {r.status_code}, the session has ended")
         return r
+
+
+def parse_quietanze(page):
+    """The rows of an "Elenco modelli F24" page that have a quietanza."""
+    rows = []
+    for tr in ROW.split(page)[1:]:
+        pdf, protocol = ROW_PDF.search(tr), ROW_PROTOCOL.search(tr)
+        day, amount = ROW_DATE.search(tr), ROW_AMOUNT.search(tr)
+        if pdf and protocol and day:
+            rows.append(
+                {
+                    "date": datetime.date(*map(int, reversed(day.groups()))),
+                    "amount": amount
+                    and float(amount.group(1).replace(".", "").replace(",", ".")),
+                    "protocol": protocol.group(1),
+                    "url": html.unescape(pdf.group(1)),
+                }
+            )
+    return rows
 
 
 def _json(response):

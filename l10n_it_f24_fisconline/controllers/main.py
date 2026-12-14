@@ -46,3 +46,27 @@ class F24Fisconline(http.Controller):
             "l10n_it_f24_fisconline.fisconline_page",
             {"f24": f24, "mode": mode, "user": user, "error": error},
         )
+
+    @http.route(
+        "/l10n_it_f24_fisconline/quietanze",
+        type="http",
+        auth="user",
+        methods=["GET", "POST"],
+    )
+    def quietanze(self, **post):
+        """Import the current company's new quietanze from the Cassetto."""
+        if not request.env.user.has_group("account.group_account_manager"):
+            raise NotFound()
+        company = request.env.company
+        user = (post.get("user") or company.l10n_it_f24_fisconline_user or "").strip()
+        values = {"mode": "quietanze", "user": user, "company": company}
+        if request.httprequest.method == "POST":
+            try:
+                values["done"], values["notes"] = request.env[
+                    "l10n_it.f24"
+                ]._fisconline_import_quietanze(
+                    company, user, post.get("password", ""), post.get("login_pin", "")
+                )
+            except UserError as error:
+                values["error"] = error.args[0]
+        return request.render("l10n_it_f24_fisconline.fisconline_page", values)

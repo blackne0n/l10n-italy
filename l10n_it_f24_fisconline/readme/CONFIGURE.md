@@ -8,8 +8,9 @@
   `cryptography` to send. Its `send` extra asks for `cryptography>=44`, but
   the envelope builds with Ubuntu 24.04's 41.0.7: `--no-deps` keeps that one.
 - The server needs HTTPS access to `jws.agenziaentrate.it` (SOGEI's files),
-  `telematici.agenziaentrate.gov.it` (the upload) and `iampe`, `portale`,
-  `apptel.agenziaentrate.gov.it` (the receipts). SOGEI's `macro` runs on
+  `telematici.agenziaentrate.gov.it` (the upload), `iampe`, `portale`,
+  `apptel.agenziaentrate.gov.it` (the receipts) and
+  `cassetto.agenziaentrate.gov.it` (the quietanze). SOGEI's `macro` runs on
   x86-64 Linux and macOS only.
 - SOGEI's files are downloaded at each check and send into
   `~/.cache/f24` of the user running Odoo. pyF24 accepts only the versions it
