@@ -345,7 +345,12 @@ class F24(models.Model):
                 record._store_f24_file()
             if record.create_move:
                 record.action_create_move()
-            record.state = "confirmed"
+            # No entry to reconcile: a quietanza imported before proves the payment
+            record.state = (
+                "paid"
+                if not record.move_id and record._pdfs("quietanza")
+                else "confirmed"
+            )
 
     def action_create_move(self):
         """Create the accounting move for the F24."""
@@ -507,6 +512,15 @@ class F24(models.Model):
     def action_download_pdfs(self, kind=False):
         """The PDFs of these F24s merged in one, by payment date: those of
         one kind the importer reads (quietanza, delega, ricevuta), or all."""
+        attachments = self._pdfs(kind)
+        if not attachments:
+            raise UserError(_("The selected F24s have no such PDF."))
+        return self._download(
+            f"F24-{kind or 'documenti'}.pdf", merge_pdf(attachments.mapped("raw"))
+        )
+
+    def _pdfs(self, kind=False):
+        """The PDF attachments of these F24s by payment date, of one kind or all."""
         attachments = self.env["ir.attachment"].search(
             [
                 ("res_model", "=", self._name),
@@ -522,11 +536,7 @@ class F24(models.Model):
             attachments = attachments.filtered(
                 lambda a: (parse_f24_pdf(a.raw) or {}).get("kind") == kind
             )
-        if not attachments:
-            raise UserError(_("The selected F24s have no such PDF."))
-        return self._download(
-            f"F24-{kind or 'documenti'}.pdf", merge_pdf(attachments.mapped("raw"))
-        )
+        return attachments
 
     def action_print_f24_pdf(self):
         """This F24 on the Agenzia's form, made now: never attached, as the
