@@ -13,7 +13,7 @@ from odoo.tests import Form, TransactionCase, tagged
 from odoo.tools.pdf import PdfFileReader
 
 from ..models.f24_pdf import _value, f24_pdf
-from ..wizards.f24_import import parse_f24_pdf
+from ..wizards.f24_import import parse_f24_pdf, pdf_rows
 
 CF = "12345670546"  # synthetic partita IVA, the example of l10n_it_edi
 
@@ -48,12 +48,46 @@ def spaced(x, text, step=14):
     return [(x + i * step, char) for i, char in enumerate(text)]
 
 
-def quietanza(cf=CF):
+def words(top, text, x=20):
+    """A row of words far enough apart to stay separate tokens."""
+    cells = []
+    for word in text.split():
+        cells.append((x, word))
+        x += 6 * len(word) + 10
+    return top, cells
+
+
+def ricevuta(file_name="IVA_11-2026.f24.dcm"):
+    """Desktop Telematico's receipt of a file."""
+    return fake_pdf(
+        [
+            words(40, f"protocollo 27011812345678901 al seguente file: {file_name}"),
+            words(60, "Data versamento : 18-01-2027 Importo versamento : E. 1.189,96"),
+        ]
+    )
+
+
+ANNULLAMENTO = fake_pdf(
+    [
+        words(40, "Protocollo telematico: 27011912345678902"),
+        words(60, "ANNULLATO IN DATA 15/01/2027"),
+    ]
+)
+
+
+def quietanza(
+    cf=CF,
+    code="1001",
+    year="2026",
+    month="12",
+    saldo="1.189,,96",
+    protocol="27011812345678901",
+):
     return fake_pdf(
         [
             (60, [(176, "QUIETANZA"), (260, "DI"), (281, "VERSAMENTO")]),
             (100, [(29, "PROTOCOLLOTELEMATICO"), (371, "Saldodelega")]),
-            (110, [(165, "27011812345678901"), (300, "000001"), (516, "1.189,,96")]),
+            (110, [(165, protocol), (300, "000001"), (516, saldo)]),
             (130, [(29, "DATADELVERSAMENTO")]),
             (140, spaced(162, "18012027") + [(357, "ABI"), (380, "12345")]),
             (160, [(24, "CONTRIBUENTE")]),
@@ -63,9 +97,9 @@ def quietanza(cf=CF):
                 220,
                 [
                     (31, "ERARIO"),
-                    (154, "1001"),
+                    (154, code),
                     (325, "12"),
-                    (362, "2026"),
+                    (362, year),
                     (449, "464,97"),
                     (546, "0,00"),
                 ],
@@ -77,7 +111,7 @@ def quietanza(cf=CF):
                     (118, "8901"),
                     (154, "C10"),
                     (204, "12345ROMA"),
-                    (325, "12"),
+                    (325, month),
                     (341, "2026"),
                     (449, "664,00"),
                     (546, "0,00"),
@@ -615,6 +649,122 @@ class TestF24(TransactionCase):
         f24.action_confirm()
         self.assertEqual(f24.state, "paid")
 
+    def test_import_never_guesses(self):
+        """Date and amount match one F24 only: two alike are named, not
+        guessed; an amount it could not read matches nothing; a paid F24
+        without protocol still gets its quietanza."""
+        twins = self.F24.create(
+            [{"payment_date": "2027-01-18", "amount": 1189.96} for _i in range(2)]
+        )
+        with self.assertRaisesRegex(UserError, twins[1].name):
+            self._import(QUIETANZA)
+        twins.unlink()
+        Import = self.env["l10n_it.f24.import"]
+        self.F24.create({"payment_date": "2027-01-18", "amount": 0.0})
+        doc = {"payment_date": datetime.date(2027, 1, 18), "amount": None}
+        held = self.env["ir.attachment"].create({"name": "x.pdf", "raw": b"x"})
+        self.assertFalse(Import._find_f24(held, doc))
+        paid = self.F24.create(
+            {"payment_date": "2027-01-18", "amount": 1189.96, "create_move": False}
+        )
+        paid.state = "paid"  # reconciled with the bank, no protocol ever
+        self.assertEqual(self._import(QUIETANZA), paid)
+
+    def test_import_ricevuta(self):
+        """By file name exactly ("_" is no wildcard), once checked by
+        Desktop Telematico (.f24.dcm), on the payment date it gives."""
+        vals = {"payment_date": "2027-01-18", "sent_by": "company"}
+        lookalike = self.F24.create(dict(vals, file_name="IVAX11-2026"))
+        last_year = self.F24.create(
+            dict(vals, file_name="IVA_11-2026", payment_date="2026-01-16")
+        )
+        f24 = self.F24.create(dict(vals, file_name="IVA_11-2026"))
+        self.assertEqual(self._import(ricevuta()), f24)
+        self.assertEqual(
+            (f24.state, f24.protocol_number), ("sent", "27011812345678901")
+        )
+        self.assertFalse(lookalike.protocol_number or last_year.protocol_number)
+        # of a file made elsewhere: a new F24, its entry made when confirmed
+        (lookalike | last_year | f24).unlink()
+        made = self._import(ricevuta())
+        self.assertEqual((made.state, made.create_move), ("sent", True))
+
+    def test_import_shared_protocol(self):
+        """Several deleghe sent in one telematic file share its protocol and
+        payment date: the quietanza's amount says which F24 is paid, also
+        before the second one has the protocol."""
+        protocol = "27011812345678901"
+        paid, other = (
+            self.F24.create(
+                {"payment_date": "2027-01-18", "amount": amount, "create_move": False}
+            )
+            for amount in (1189.96, 500.0)
+        )
+        self.assertEqual(self._import(QUIETANZA), paid)
+        self.assertEqual(self._import(quietanza(saldo="500,,00")), other)
+        self.assertEqual((paid.state, other.state), ("paid", "paid"))
+        self.assertEqual(other.protocol_number, protocol)
+        # both hold it now: the amount still picks one, or none
+        self.assertEqual(self._import(QUIETANZA), paid)
+        with self.assertRaisesRegex(UserError, "attach it by hand"):
+            self._import(quietanza(saldo="700,,00"))
+
+    def test_import_folder_again(self):
+        """A delega imported again after its F24 got a protocol: the F24 that
+        holds the file, no second draft."""
+        typed = self.F24.create({"payment_date": "2027-01-18", "amount": 1028.97})
+        self.assertEqual(self._import(DELEGA), typed)
+        typed.protocol_number = "27011912345678902"
+        count = self.F24.search_count([])
+        self.assertEqual(self._import(DELEGA), typed)
+        self.assertEqual(self.F24.search_count([]), count)
+        # matched to the wrong F24, its protocol moved by hand to the right one
+        wrong = self._import(QUIETANZA)
+        right = self.F24.create(
+            {"payment_date": "2027-01-18", "amount": 1189.96, "create_move": False}
+        )
+        wrong.protocol_number = False
+        right.protocol_number = "27011812345678901"
+        self.assertEqual(self._import(QUIETANZA), right)
+
+    def test_import_unknown_code(self):
+        """A tax code missing from the table: no lines, said in the chatter;
+        then no entry, so its quietanza pays it. A stray year is no crash."""
+        f24 = self._import(quietanza(code="ZZ99"))
+        self.assertFalse(f24.f24line_ids)
+        self.assertEqual((f24.create_move, f24.state), (False, "paid"))
+        self.assertIn("ZZ99", f24.message_ids[0].body)
+        self.assertIn("could not be read", f24.message_ids[0].body)
+        f24.unlink()
+        for bad in (quietanza(year="2O26"), quietanza(month="13")):
+            f24 = self._import(bad)
+            self.assertFalse(f24.f24line_ids)
+            self.assertIn("could not be read", f24.message_ids[0].body)
+            f24.unlink()
+        # an F24 with its own lines: the document's do not matter
+        typed = self._f24(
+            [{"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": 10.0}]
+        )
+        typed.write({"protocol_number": "27011812345678901", "state": "sent"})
+        self.assertEqual(self._import(quietanza(code="ZZ99")), typed)
+        self.assertNotIn("could not be read", typed.message_ids[0].body)
+        self.assertIn("Quietanza", typed.message_ids[0].body)
+        typed.unlink()
+        # nothing says what was paid: no F24 made of it
+        with self.assertRaisesRegex(UserError, "amount could not be read"):
+            self._import(quietanza(protocol="2701181234567890X"))
+
+    def test_annullamento(self):
+        """A payment cancelled before its debit: the F24 is kept as it is and
+        an activity says so; one of an untracked payment is refused."""
+        printed = self._import(PRINTED)
+        self.assertEqual(self._import(ANNULLAMENTO), printed)
+        self.assertEqual(printed.state, "sent")
+        self.assertIn("Payment cancelled", printed.activity_ids.mapped("summary"))
+        printed.unlink()
+        with self.assertRaisesRegex(UserError, "not tracked here"):
+            self._import(ANNULLAMENTO)
+
     def test_code_pickers_form(self):
         Code = self.env["l10n_it.f24.code"]
         form = Form(self.F24)
@@ -763,6 +913,9 @@ class TestF24(TransactionCase):
         self.assertEqual(f24.amount, 0)
         content = f24._get_f24_file_content()
         self.assertIn(b"SOCIETA AGRICOLA D'AMICO", content)
+        # the printout keeps them, in capitals
+        text = " ".join(t for row in pdf_rows(f24_pdf(f24)) for _x, t in row)
+        self.assertIn("SOCIETÀ", text)
         v = f24._print_v_record()
         self.assertEqual(v[452:498], f"{30030:015d}{30030:015d}P{0:015d}")
         f24.create_move = False
@@ -892,9 +1045,71 @@ class TestF24(TransactionCase):
         on_clearing.remove_move_reconcile()
         self.env.flush_all()
         self.assertEqual(f24.state, "confirmed")
+        # cancelled by reversing its entry: reconciled with the reversal, not paid
+        f24.move_id._reverse_moves(cancel=True)
+        self.env.flush_all()
+        self.assertEqual(f24.state, "confirmed")
+        # the reversal undone by reversing it: open again, paid by the bank
+        f24.move_id.reversal_move_ids._reverse_moves(cancel=True)
+        self.env.flush_all()
+        self.assertEqual(f24.state, "confirmed")
+        on_clearing.reconcile()
+        self.env.flush_all()
+        self.assertEqual(f24.state, "paid")
         self.company.l10n_it_account_f24_clearing_account_id = loose
         with self.assertRaisesRegex(ValidationError, "reconciliation"):
             self._f24([line]).action_confirm()
+
+    def test_amounts_in_cents(self):
+        """Stored in cents, rounded half up as the entry rounds them: the
+        rows, the totals and the entry add up the same."""
+        f24 = self._f24(
+            [
+                {"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": d}
+                for d in (0.125, 0.005, 0.005)
+            ]
+        )
+        self.assertEqual(f24.f24line_ids.mapped("debit"), [0.13, 0.01, 0.01])
+        self.assertEqual(f24.amount, 0.15)
+
+    def test_italian_iban(self):
+        """Ours, with an amount to pay: debited to an Italian account only,
+        as the form prints IT before the rest of the IBAN."""
+        f24 = self._f24(
+            [{"codice_tributo": self.code["1001"].id, "ref_year": 2026, "debit": 10.0}]
+        )
+        f24._get_f24_file_content()
+        foreign, plain = (
+            self.env["res.partner.bank"].create(
+                {"partner_id": self.company.partner_id.id, "acc_number": number}
+            )
+            for number in ("DE89370400440532013000", "000012345678")
+        )
+        for bank in (foreign, plain, self.env["res.partner.bank"]):
+            f24.bank_account_id = bank
+            with self.assertRaisesRegex(UserError, "Italian account"):
+                f24._get_f24_file_content()
+        f24.bank_account_id = foreign
+        f24.state = "confirmed"  # before this rule: it still prints, without it
+        f24.action_print_f24_pdf()
+        text = " ".join(t for row in pdf_rows(f24_pdf(f24)) for _x, t in row)
+        self.assertNotIn("89370400440532013000", text.replace(" ", ""))
+        f24.sent_by = "intermediary"  # its own account, on its own file
+        f24.state = "draft"
+        f24._check_f24_file()
+
+    def test_period(self):
+        """A period is a month and a year, as typed or as the form has it."""
+        line = {"codice_tributo": self.code["1001"].id, "debit": 1.0}
+        for period in ("01/2026", "1/2026", "012026", "12026", "12/2026"):
+            self._f24([dict(line, period_from=period)])
+        for period in ("01-2026", "2026/01", "13/2026", "00/2026", "1/26"):
+            with self.assertRaisesRegex(ValidationError, "not a period"):
+                self._f24([dict(line, period_from=period)])
+        # zeros, as the file writes no period, read from a document: none
+        doc = {"lines": [{"section": "inps", "period_from": "000000", "debit": 1.0}]}
+        lines = self.env["l10n_it.f24.import"]._prepare_lines(doc)
+        self.assertEqual((lines[0]["period_from"], bool(doc["lines"])), ("", True))
 
     def test_multi_company(self):
         """A user sees the F24s of the companies they work in only."""

@@ -32,6 +32,10 @@ DELEGA_SECTIONS = {
 }
 
 
+# mm/aaaa, as the form has it; m/aaaa and mmaaaa as typed
+PERIOD_RE = re.compile(r"(0?[1-9]|1[0-2])/?\d{4}")
+
+
 def pdf_rows(data, max_pages=None):
     """Text of a PDF as rows of (x, token), top to bottom.
 
@@ -238,7 +242,8 @@ def parse_f24_pdf(data):
         doc["kind"] = "ricevuta"
         match = re.search(r"protocollo (\d{17}) al seguente file: (\S+)", text)
         doc["protocol"] = match and match.group(1)
-        doc["file_name"] = match and match.group(2).rsplit(".", 1)[0]
+        # NAME.f24, or NAME.f24.dcm once checked by Desktop Telematico
+        doc["file_name"] = match and match.group(2).split(".", 1)[0]
         match = re.search(
             r"Data versamento : (\S+) Importo versamento : E\. (\S+)", text
         )
@@ -345,14 +350,13 @@ class F24Import(models.TransientModel):
         }
 
     def _import_document(self, attachment, doc):
-        f24 = self._find_f24(doc)
+        f24 = self._find_f24(attachment, doc)
+        lines = self._prepare_lines(doc)
         if not f24:
-            f24 = self._create_f24(attachment, doc)
+            f24 = self._create_f24(attachment, doc, lines)
         else:
-            if doc["lines"] and not f24.f24line_ids:
-                f24.f24line_ids = [
-                    Command.create(line) for line in self._prepare_lines(doc["lines"])
-                ]
+            if lines and not f24.f24line_ids:
+                f24.f24line_ids = [Command.create(line) for line in lines]
             if doc.get("intermediary"):
                 f24.sent_by = "intermediary"
             if doc.get("protocol") and doc["kind"] != "annullamento":
@@ -366,44 +370,99 @@ class F24Import(models.TransientModel):
         self._post_document(f24, attachment, doc)
         return f24
 
-    def _find_f24(self, doc):
+    def _holding(self, attachment):
+        """The F24 of the company that holds this very file: imported before."""
+        held = self.env["ir.attachment"].search(
+            [("res_model", "=", "l10n_it.f24"), ("checksum", "=", attachment.checksum)]
+        )
+        return (
+            self.env["l10n_it.f24"]
+            .browse(held.mapped("res_id"))
+            .exists()
+            .filtered(lambda f: f.company_id == self.env.company)[:1]
+        )
+
+    def _find_f24(self, attachment, doc):
         F24 = self.env["l10n_it.f24"]
         domain = [("company_id", "=", self.env.company.id)]
-        if doc.get("protocol"):
-            f24 = F24.search(
-                domain + [("protocol_number", "=", doc["protocol"])], limit=1
-            )
-            if f24:
-                return f24
-        if doc.get("file_name"):
-            f24 = F24.search(
-                domain
-                + [
-                    ("file_name", "=ilike", doc["file_name"]),
-                    ("protocol_number", "=", False),
-                ],
-                limit=1,
-            )
-            if f24:
-                return f24
-        if not doc.get("payment_date"):
-            return F24
-        return F24.search(
-            domain
-            + [
-                ("payment_date", "=", doc["payment_date"]),
-                ("protocol_number", "=", False),
-            ]
-        ).filtered(
-            lambda f: not float_compare(
-                f.amount, doc["amount"] or 0.0, precision_digits=2
-            )
-        )[:1]
+        same_date = (
+            [("payment_date", "=", doc["payment_date"])]
+            if doc.get("payment_date")
+            else []
+        )
 
-    def _create_f24(self, attachment, doc):
+        def by_amount():
+            """Not sent yet, on its date with its amount."""
+            if not same_date or doc.get("amount") is None:
+                return F24
+            return self._only(
+                F24.search(
+                    domain + same_date + [("protocol_number", "=", False)]
+                ).filtered(lambda f: self._fits(f, doc))
+            )
+
+        if doc.get("protocol"):
+            f24 = F24.search(domain + [("protocol_number", "=", doc["protocol"])])
+            if len(f24) > 1:  # one telematic file, several deleghe: which one
+                fitting = f24.filtered(lambda f: self._fits(f, doc))
+                if len(fitting) != 1:
+                    raise UserError(
+                        _(
+                            "it cannot tell %s apart, which share its protocol: "
+                            "attach it by hand to the right one."
+                        )
+                        % ", ".join(f24.mapped("name"))
+                    )
+                return fitting
+            if f24:
+                # another delega of the file, before it got the protocol; else
+                # this one, its date maybe guessed from the protocol
+                return (not self._fits(f24, doc) and by_amount()) or f24
+        # A folder imported again: the F24 that holds the file
+        f24 = self._holding(attachment)
+        if f24:
+            return f24
+        if doc.get("file_name"):
+            name = re.sub(r"([\\%_])", r"\\\1", doc["file_name"])  # no wildcards
+            f24 = self._only(
+                F24.search(
+                    domain
+                    + same_date
+                    + [("file_name", "=ilike", name), ("protocol_number", "=", False)]
+                )
+            )
+            if f24:
+                return f24
+        return by_amount()
+
+    @staticmethod
+    def _fits(f24, doc):
+        """Its amount and payment date are those the document gives."""
+        return (
+            doc.get("amount") is None
+            or not float_compare(f24.amount, doc["amount"], precision_digits=2)
+        ) and (not doc.get("payment_date") or f24.payment_date == doc["payment_date"])
+
+    def _only(self, f24s):
+        """One F24, or none: never a guess among several."""
+        if len(f24s) > 1:
+            raise UserError(
+                _(
+                    "it fits %s alike: type its protocol on the right one, or "
+                    "delete the extra one, then import it again."
+                )
+                % ", ".join(f24s.mapped("name"))
+            )
+        return f24s
+
+    def _create_f24(self, attachment, doc, lines):
         if doc["kind"] == "annullamento":
             raise UserError(
                 _("it cancels payment %s, which is not tracked here.") % doc["protocol"]
+            )
+        if doc["kind"] == "quietanza" and doc.get("amount") is None:
+            raise UserError(
+                _("its amount could not be read, and no F24 has its protocol.")
             )
         payment_date = doc.get("payment_date")
         if not payment_date and doc.get("protocol"):
@@ -416,7 +475,6 @@ class F24Import(models.TransientModel):
                     "receipt or quietanza, or create the F24 first."
                 )
             )
-        lines = self._prepare_lines(doc["lines"] or [])
         bank = self.env["res.partner.bank"].search(
             [
                 ("partner_id", "=", self.env.company.partner_id.id),
@@ -441,6 +499,12 @@ class F24Import(models.TransientModel):
                 if doc.get("intermediary") or doc["kind"] == "quietanza"
                 else "company",
                 **({"bank_account_id": bank.id} if bank else {}),
+                # No lines, no entry: its quietanza alone can say it is paid
+                **(
+                    {"create_move": False}
+                    if doc["kind"] == "quietanza" and not lines
+                    else {}
+                ),
                 "f24line_ids": [Command.create(line) for line in lines],
             }
         )
@@ -456,24 +520,36 @@ class F24Import(models.TransientModel):
             )
         return f24
 
-    def _prepare_lines(self, lines):
-        """Lines for create, or none if a tax code is unknown."""
+    def _prepare_lines(self, doc):
+        """The document's lines for create. None of them when a tax code is
+        unknown or a year unreadable: doc["lines"] becomes None, so the
+        chatter says they must be checked by hand."""
         Code = self.env["l10n_it.f24.tributecode"]
         result = []
-        for line in lines:
+        for line in doc["lines"] or []:
             line = dict(line)
             code = line.pop("code", None)
-            if code:
-                tribute = Code.search(
-                    [("code", "=", code), ("section", "=", line["section"])], limit=1
-                )
-                if not tribute:
-                    return []
+            year = str(line.get("ref_year") or "")
+            tribute = code and Code.search(
+                [("code", "=", code), ("section", "=", line["section"])], limit=1
+            )
+            if code and not tribute:
+                doc["lines"], doc["unknown_code"] = None, code
+                return []
+            if not re.fullmatch(r"\d{0,4}", year):
+                doc["lines"] = None
+                return []
+            if tribute:
                 line["codice_tributo"] = tribute.id
-            line["ref_year"] = int(line.get("ref_year") or 0)
+            line["ref_year"] = int(year or 0)
             for key in ("period_from", "period_to"):
+                if not (line.get(key) or "").strip("0/"):
+                    line[key] = ""  # zeros: the file's empty period
                 if re.fullmatch(r"\d{6}", line.get(key) or ""):
                     line[key] = f"{line[key][:2]}/{line[key][2:]}"
+                if line.get(key) and not PERIOD_RE.fullmatch(line[key]):
+                    doc["lines"] = None  # read wrong: no line rather than a bad one
+                    return []
             result.append(line)
         return result
 
@@ -509,8 +585,12 @@ class F24Import(models.TransientModel):
                 "Annullamento: payment %(protocol)s cancelled on %(date)s."
             ),
         }[doc["kind"]] % values
-        if doc["lines"] is None:
+        if doc["lines"] is None and not f24.f24line_ids:
             body += " " + _("Its lines could not be read: check them by hand.")
+            if doc.get("unknown_code"):
+                body += (
+                    " " + _("Tax code %s is not in the table.") % doc["unknown_code"]
+                )
         f24.message_post(body=body, attachments=[(attachment.name, attachment.raw)])
         if doc["kind"] == "annullamento":
             f24.activity_schedule(

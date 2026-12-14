@@ -4,6 +4,7 @@ import unicodedata
 from datetime import datetime
 
 from dateutil.relativedelta import relativedelta
+from stdnum import iban
 from stdnum.it import codicefiscale
 
 from odoo import _, api, fields, models
@@ -11,7 +12,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare, float_is_zero
 from odoo.tools.pdf import merge_pdf
 
-from ..wizards.f24_import import parse_f24_pdf
+from ..wizards.f24_import import PERIOD_RE, parse_f24_pdf
 from .f24_pdf import f24_pdf
 
 SECTIONS = [
@@ -325,13 +326,20 @@ class F24(models.Model):
             if not record.move_id:
                 continue
             clearing = record.company_id.l10n_it_account_f24_clearing_account_id
-            residual = sum(
-                record.move_id.line_ids.filtered(
-                    lambda ml, clearing=clearing: ml.account_id == clearing
-                ).mapped("amount_residual")
+            lines = record.move_id.line_ids.filtered(
+                lambda ml, clearing=clearing: ml.account_id == clearing
             )
-            record.residual = abs(residual)
-            if float_is_zero(record.residual, precision_digits=precision):
+            record.residual = abs(sum(lines.mapped("amount_residual")))
+            # matched with its own reversal only: cancelled, not paid
+            partials = lines.matched_debit_ids | lines.matched_credit_ids
+            others = (partials.debit_move_id | partials.credit_move_id).move_id
+            others -= record.move_id
+            cancelled = others and all(
+                move.reversed_entry_id == record.move_id for move in others
+            )
+            if not cancelled and float_is_zero(
+                record.residual, precision_digits=precision
+            ):
                 record.reconciled = True
                 record.state = "paid"
             else:
@@ -532,9 +540,11 @@ class F24(models.Model):
             "target": "self",
         }
 
-    def _store_f24_file(self):
+    def _store_f24_file(self, content=None):
+        """Freeze the .f24 file: `content` when given (what was sent), else
+        made now."""
         self.ensure_one()
-        content = self._get_f24_file_content()
+        content = content or self._get_f24_file_content()
         if self.attach_id:
             self.attach_id.unlink()
         self.attach_id = self.env["ir.attachment"].create(
@@ -603,6 +613,18 @@ class F24(models.Model):
         """The F24 telematico file (records A, M, V, Z), ASCII with CR LF."""
         self.ensure_one()
         self._check_f24_file()
+        account = self.bank_account_id.sanitized_acc_number or ""
+        if (
+            self.sent_by == "company"
+            and float_compare(self.amount, 0, precision_digits=2) > 0
+            and not (account.startswith("IT") and iban.is_valid(account))
+        ):
+            raise UserError(
+                _(
+                    "An F24 with an amount to pay is debited to an Italian "
+                    "account: set the IBAN of one as its bank account."
+                )
+            )
         records = [
             self._print_a_record(),
             self._print_m_record(),
@@ -1046,8 +1068,9 @@ class F24Line(models.Model):
     imu_saldo = fields.Boolean(string="Saldo")
     imu_property_count = fields.Integer(string="Number of Properties")
     imu_deduction = fields.Float(string="Detrazione")
-    debit = fields.Float(string="Debit Amount")
-    credit = fields.Float(string="Credit Amount")
+    # cents when stored: the file, the entry and the totals add up the same
+    debit = fields.Float(string="Debit Amount", digits=(16, 2))
+    credit = fields.Float(string="Credit Amount", digits=(16, 2))
 
     debit_account_id = fields.Many2one("account.account", string="Debit Account")
     credit_account_id = fields.Many2one("account.account", string="Credit Account")
@@ -1058,6 +1081,16 @@ class F24Line(models.Model):
     def _compute_amount(self):
         for record in self:
             record.amount = round((record.debit or 0.0) - (record.credit or 0.0), 2)
+
+    @api.constrains("period_from", "period_to")
+    def _check_period(self):
+        for record in self:
+            for period in (record.period_from, record.period_to):
+                if period and not PERIOD_RE.fullmatch(period):
+                    raise ValidationError(
+                        _("%s is not a period: write the month and the year, mm/aaaa.")
+                        % period
+                    )
 
     @api.depends("ente_code")
     def _compute_region_code(self):

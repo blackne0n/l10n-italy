@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 15:13+0000\n"
+"POT-Creation-Date: 2026-12-14 16:32+0000\n"
 "PO-Revision-Date: 2026-12-12 16:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -27,6 +27,12 @@ msgstr "%(created)s codici aggiunti, %(updated)s aggiornati."
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid "%(file)s: taxpayer %(vat)s, not %(company)s."
 msgstr "%(file)s: contribuente %(vat)s, non %(company)s."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid "%s is not a period: write the month and the year, mm/aaaa."
+msgstr "%s non è un periodo: scrivi il mese e l'anno, mm/aaaa."
 
 #. module: l10n_it_f24_base
 #. odoo-python
@@ -223,6 +229,16 @@ msgstr "Riga altri enti"
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__amount
 msgid "Amount"
 msgstr "Importo"
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/models/f24.py:0
+msgid ""
+"An F24 with an amount to pay is debited to an Italian account: set the IBAN "
+"of one as its bank account."
+msgstr ""
+"Un F24 con un importo da pagare è addebitato su un conto italiano: imposta "
+"l'IBAN di uno come suo conto bancario."
 
 #. module: l10n_it_f24_base
 #. odoo-python
@@ -1348,6 +1364,12 @@ msgid "Tax Code"
 msgstr "Codice tributo"
 
 #. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "Tax code %s is not in the table."
+msgstr "Il codice tributo %s non è nella tabella."
+
+#. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 msgid "Taxpayer"
 msgstr "Contribuente"
@@ -1547,6 +1569,32 @@ msgstr "es. IVA e ritenute novembre"
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid "it cancels payment %s, which is not tracked here."
 msgstr "annulla il pagamento %s, che non è tracciato qui."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid ""
+"it cannot tell %s apart, which share its protocol: attach it by hand to the "
+"right one."
+msgstr ""
+"non distingue %s, che hanno lo stesso protocollo: allegalo a mano a quello "
+"giusto."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid ""
+"it fits %s alike: type its protocol on the right one, or delete the extra "
+"one, then import it again."
+msgstr ""
+"corrisponde allo stesso modo a %s: scrivi il suo protocollo su quello "
+"giusto, o elimina quello in più, poi importalo di nuovo."
+
+#. module: l10n_it_f24_base
+#. odoo-python
+#: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
+msgid "its amount could not be read, and no F24 has its protocol."
+msgstr "il suo importo non si legge, e nessun F24 ha il suo protocollo."
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,help:l10n_it_f24_base.field_l10n_it_f24_line__period_from
