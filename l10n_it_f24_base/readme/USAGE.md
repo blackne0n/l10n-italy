@@ -38,6 +38,8 @@ downloaded from its form.
 "Print F24" on an F24 writes it on the Agenzia's own form, the first page of
 the Modello F24 ordinario (2013 edition, `data/modello_f24.pdf`, unchanged
 from the Agenzia's "modello e istruzioni" page), with what its file says:
-contributor, every section's rows, totals and saldi, the saldo finale, the
-payment date and the IBAN. Made at each click and never attached: the
-importer would read it back as a delega.
+contributor and domicilio fiscale (the company's address), every section's
+rows, totals and saldi, the saldo finale, the payment date and the IBAN. It is
+written as the Agenzia's own F24s and the accounting programs print them: in
+Courier capitals, one character per box. Made at each click and never
+attached: the importer would read it back as a delega.
