@@ -507,7 +507,10 @@ class F24(models.Model):
         holds yet. Returns the F24s that got one, and what was skipped."""
         F24 = self.browse().with_company(company)
         # One at a time per company (a watch, the cron, the page): two would
-        # both create the F24 of a quietanza nobody tracks
+        # both create the F24 of a quietanza nobody tracks.
+        # ponytail: the snapshot predates the lock, so an import committed
+        # during this one's login is not seen; a second F24 is then possible
+        # (rare, visible, deleted by hand). Read `held` from a new cursor if seen.
         self.env.cr.execute(
             "SELECT pg_try_advisory_xact_lock(%s, %s)", [QUIETANZE_LOCK, company.id]
         )
@@ -628,13 +631,13 @@ class F24(models.Model):
                 ]
             )
             receipts = []
-            try:  # one error for the night, not one on each F24 awaited
-                for f24 in awaited:
+            for f24 in awaited:
+                try:
                     f24._fisconline_poll(portal)
-            except PortalError as error:
-                receipts.append(_("receipts: %s") % error)
+                except PortalError as error:  # in the log, not on each F24
+                    receipts.append(_("receipts: %s") % error)
             done, notes = self._fisconline_quietanze(portal, company)
-            notes = receipts + notes
+            notes = list(dict.fromkeys(receipts)) + notes
             log = _(
                 "%(now)s: %(receipts)s receipts awaited, %(done)s quietanze imported"
             ) % {

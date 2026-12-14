@@ -296,7 +296,7 @@ class TestFisconline(Common, TransactionCase):
         ):
             for i in range(3):
                 typed = list(LOGIN.values())
-                typed[i] = ""
+                typed[i] = " "
                 with self.assertRaisesRegex(PortalError, "all needed"):
                     portal.login(*typed)
         get.assert_not_called()
@@ -771,18 +771,47 @@ class TestFisconline(Common, TransactionCase):
         portal.login.assert_not_called()
 
     def test_nightly_receipts_refused(self):
-        """The receipt search refused: one note in the log, and the
-        quietanze are imported all the same."""
+        """A receipt search refused: said once in the log, the other F24s
+        still searched, the quietanze imported all the same."""
         self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.f24.copy({"description": "Other", "fisconline_state": "received"})
         self._save()
-        error = PortalError("receipt search: servizio non disponibile")
-        portal = FakePortal(error=error, paid=[paid_row()], pdf=quietanza())
+        portal = FakePortal(paid=[paid_row()], pdf=quietanza())
         portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
+        searches = []
+
+        def receipts(since, until):
+            searches.append(since)
+            if len(searches) == 1:
+                raise PortalError("receipt search: servizio non disponibile")
+            return []
+
+        portal.receipts = receipts
         self._nightly(portal)
         log = self.company.l10n_it_f24_fisconline_log
-        self.assertIn("1 quietanze imported; receipts: receipt search", log)
-        self.assertEqual(self.f24.fisconline_state, "received")
+        self.assertEqual(len(searches), 2)
+        self.assertIn(
+            "2 receipts awaited, 1 quietanze imported; receipts: receipt search", log
+        )
         self.assertNotIn("Receipt check stopped", self._messages())
+
+    def test_watch_refused(self):
+        """The portal refuses the search: the watch stops, says so on the
+        F24, and still logs out."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        portal = FakePortal(error=PortalError("receipt search: sessione scaduta"))
+        portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
+        with patch(f"{MODULE}.Portal", return_value=portal):
+            self.f24._fisconline_watch(**LOGIN)
+        thread = self.env.cr.postcommit._funcs.pop().__self__  # thread.start
+        self.env.flush_all()
+        self.registry.enter_test_mode(self.env.cr)
+        self.addCleanup(self.registry.leave_test_mode)
+        thread.run()
+        portal.logout.assert_called_once()
+        self.f24.invalidate_recordset()
+        self.assertIn("Receipt check stopped: receipt search", self._messages())
+        self.assertEqual(self.f24.fisconline_state, "received")
 
     def test_nightly_rejection(self):
         """A rejection found at night lands on a person, not on OdooBot."""
