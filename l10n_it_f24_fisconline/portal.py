@@ -61,11 +61,13 @@ class Portal:
             }
         )
         self.appl = {}  # x-appl token of each web app
+        self.user = ""  # the login, a tax code
         self.timeout = timeout
 
     def login(self, user, password, pin):
         """One Fisconline login. A refusal is never retried: the Agenzia locks
         the account after repeated failures."""
+        self.user = (user or "").strip().upper()
         page = f"{IAM}/sam/UI/Login?realm=/agenziaentrate"
         self.http.get(page, timeout=self.timeout)
         r = self.http.post(
@@ -98,6 +100,8 @@ class Portal:
         ]
         if len(entries) > 1:
             raise PortalError(f"{len(entries)} profiles for {cf}: switch by hand")
+        if not entries and cf != self.user:  # else it reads the login's own
+            raise PortalError(f"this login has no delegation for {cf}")
         if entries:
             r = self._call(
                 PORTALE,

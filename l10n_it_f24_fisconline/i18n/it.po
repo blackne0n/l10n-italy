@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 14:45+0000\n"
+"POT-Creation-Date: 2026-12-14 15:13+0000\n"
 "PO-Revision-Date: 2026-12-14 13:22+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -622,6 +622,26 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_fisconline/models/f24.py:0
 msgid ""
+"The upload may still be running: wait an hour, then search the receipts "
+"before allowing a second send."
+msgstr ""
+"Il caricamento potrebbe essere ancora in corso: attendi un'ora, poi cerca le"
+" ricevute prima di consentire un secondo invio."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"These payments were sent as %(f24)s, protocol %(protocol)s: nothing sent "
+"now."
+msgstr ""
+"Questi versamenti sono stati inviati come %(f24)s, protocollo %(protocol)s: "
+"nulla è stato inviato ora."
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
 "This F24 has protocol %s: it was sent. Only a rejected F24 is sent again."
 msgstr ""
 "Questo F24 ha il protocollo %s: è stato inviato. Si invia di nuovo solo un "
@@ -654,6 +674,16 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_it_f24_fisconline.field_l10n_it_f24__fisconline_date
 msgid "Uploaded On"
 msgstr "Caricato il"
+
+#. module: l10n_it_f24_fisconline
+#. odoo-python
+#: code:addons/l10n_it_f24_fisconline/models/f24.py:0
+msgid ""
+"Wait for the receipt of the Fisconline upload: a rejected F24 is fixed and "
+"sent again before it is confirmed."
+msgstr ""
+"Attendi la ricevuta del caricamento su Fisconline: un F24 scartato si "
+"corregge e si invia di nuovo prima di confermarlo."
 
 #. module: l10n_it_f24_fisconline
 #. odoo-python

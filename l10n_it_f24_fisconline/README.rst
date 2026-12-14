@@ -154,12 +154,18 @@ The receipt decides:
 When the upload's outcome is unknown (a timeout, a broken reply) the F24
 is Sent with state Outcome Unknown and cannot be sent again: the receipt
 check looks for its file name. **Never Arrived** is only for when the
-receipts on the portal show no such file: it allows a second send.
+receipts on the portal show no such file: it allows a second send, and
+not within an hour of an upload still running. Confirm waits for the
+receipt: a rejected F24 goes back to draft to be sent again, which one
+with its accounting entry cannot.
 
 An F24 is never sent twice: besides these states, pyF24 keeps a ledger
 of the payments sent (``~/.local/state/f24/sent.jsonl`` of the user
 running Odoo, shared by every database on the server) and refuses the
-same payments again unless the receipt rejected them.
+same payments again unless the receipt rejected them. When it does, the
+F24 takes the earlier protocol, and its receipt is searched from that
+day; if another F24 already holds that protocol, nothing changes and the
+error names it.
 
 Quietanze come from the Cassetto fiscale ("Elenco modelli F24"), a few
 days after the bank's debit:

@@ -17,7 +17,6 @@ import time
 from datetime import timedelta
 
 import requests
-from stdnum.it import codicefiscale
 
 from odoo import Command, _, api, fields, models, modules
 from odoo.exceptions import AccessError, UserError
@@ -139,7 +138,7 @@ class F24(models.Model):
         """A checker line as the paper form reads: where (section, row and
         code of this F24's line), what is wrong, what the file holds, then
         SOGEI's code."""
-        match = d.record == "V" and ROW_FIELD.match(d.field)
+        match = d.record == "V" and ROW_FIELD.match(d.field or "")
         if match:
             section, row = SECTION_LETTERS[match[1]], int(match[2])
             # in the order _print_v_record writes them
@@ -157,7 +156,7 @@ class F24(models.Model):
                 d.record, d.record or _("File")
             )
             field = d.field
-        value = d.value.strip()
+        value = (d.value or "").strip()
         held = " ".join(filter(None, [field, value and f"'{value}'"]))
         held = _(" (in the file: %s)") % held if held else ""
         return f"{where}: {d.message}{held} [{d.code or d.severity}]"
@@ -198,11 +197,35 @@ class F24(models.Model):
             },
         }
 
+    def action_confirm(self):
+        """Not while a receipt is awaited: a rejected F24 goes back to draft
+        to be sent again, which an F24 with its accounting move cannot."""
+        if self.filtered(
+            lambda r: r.fisconline_state in ("sending", "unknown", "received")
+        ):
+            raise UserError(
+                _(
+                    "Wait for the receipt of the Fisconline upload: a rejected "
+                    "F24 is fixed and sent again before it is confirmed."
+                )
+            )
+        return super().action_confirm()
+
     def action_fisconline_lost(self):
         """The upload's outcome was unknown and the portal shows no receipt:
         back to draft, and the next send passes pyF24's again."""
         if not self.env.user.has_group("account.group_account_manager"):
             raise AccessError(_("Only an accounting manager can allow a second send."))
+        recent = fields.Datetime.now() - timedelta(hours=1)
+        if self.filtered(
+            lambda r: r.fisconline_state == "sending" and r.write_date > recent
+        ):
+            raise UserError(
+                _(
+                    "The upload may still be running: wait an hour, then search "
+                    "the receipts before allowing a second send."
+                )
+            )
         for record in self.filtered(
             lambda r: r.fisconline_state in ("sending", "unknown")
         ):
@@ -225,9 +248,9 @@ class F24(models.Model):
         if self.fisconline_state not in (False, "rejected", "lost"):
             raise UserError(
                 _("This F24 is %s on Fisconline: it cannot be sent again.")
-                % dict(self._fields["fisconline_state"].selection)[
-                    self.fisconline_state
-                ]
+                % dict(
+                    self._fields["fisconline_state"]._description_selection(self.env)
+                )[self.fisconline_state]
             )
 
     # "login", never "user": odoo's _() takes a local named user for the uid
@@ -242,7 +265,11 @@ class F24(models.Model):
         data, result = self._fisconline_check(plugin)
         if not result.ok:
             raise UserError(_("SOGEI's checker refuses this F24: check it first."))
-        previous = self.fisconline_state
+        before = {
+            name: self[name]
+            for name in ("fisconline_state", "fisconline_file", "fisconline_date")
+        }
+        previous, already = before["fisconline_state"], False
         # 29 characters at most: the longest name the portal shows is 30
         name = f"{self.file_name[:12]}-{fields.Datetime.now():%y%m%d%H%M%S}.fcf"
         self.write(
@@ -271,7 +298,27 @@ class F24(models.Model):
             )
         except f24_send.AlreadySent as error:
             protocol = error.protocol
+            # 3: the same payments, already another F24's
+            other = self.search(
+                [
+                    ("protocol_number", "=", protocol),
+                    ("company_id", "=", self.company_id.id),
+                    ("id", "!=", self.id),
+                ],
+                limit=1,
+            )
+            if other:
+                self.write(before)
+                self._fisconline_commit()
+                raise UserError(
+                    _(
+                        "These payments were sent as %(f24)s, protocol "
+                        "%(protocol)s: nothing sent now."
+                    )
+                    % {"f24": other.display_name, "protocol": protocol}
+                ) from error
             body = _("Already sent earlier, protocol %(protocol)s: nothing sent now.")
+            already = True
         except f24_send.OutcomeUnknown as error:
             self.fisconline_state = "unknown"
             self._fisconline_commit()
@@ -287,11 +334,24 @@ class F24(models.Model):
             self._fisconline_commit()
             return False
         except (f24_send.SendError, *NOT_SENT) as error:
-            self.fisconline_state = previous
+            self.write(before)
             self._fisconline_commit()
             raise UserError(_("Nothing was sent: %s") % error) from error
         # the protocol first: it alone refuses a second send if what follows fails
-        self.write({"protocol_number": protocol, "fisconline_state": "received"})
+        self.write(
+            {
+                "protocol_number": protocol,
+                "fisconline_state": "received",
+                "state": "sent",
+            }
+        )
+        if already:  # its receipt is of that upload: from its day, its file
+            self.write(
+                {
+                    "fisconline_file": before["fisconline_file"],
+                    "fisconline_date": self.sent_date or self.fisconline_date,
+                }
+            )
         self._fisconline_commit()
         self._fisconline_sent()
         self.company_id.sudo().l10n_it_f24_fisconline_user = login.strip().upper()
@@ -339,9 +399,10 @@ class F24(models.Model):
         if self.fisconline_state not in ("sending", "unknown", "received"):
             raise UserError(_("No receipt is awaited for this F24."))
         portal = self._fisconline_portal(self.company_id, login, password, login_pin)
-        registry, uid, model, f24_id = (
+        registry, uid, context, model, f24_id = (
             self.env.registry,
             self.env.uid,
+            dict(self.env.context),
             self._name,
             self.id,
         )
@@ -352,7 +413,8 @@ class F24(models.Model):
                 while True:
                     last = time.monotonic() + POLL_SECONDS > deadline
                     with registry.cursor() as cr:
-                        record = api.Environment(cr, uid, {})[model].browse(f24_id)
+                        env = api.Environment(cr, uid, context)
+                        record = env[model].browse(f24_id)
                         if record._fisconline_poll(portal, last):
                             return
                     time.sleep(POLL_SECONDS)
@@ -361,7 +423,8 @@ class F24(models.Model):
             finally:
                 try:  # still logged in: bring in the quietanze as well
                     with registry.cursor() as cr:
-                        record = api.Environment(cr, uid, {})[model].browse(f24_id)
+                        env = api.Environment(cr, uid, context)
+                        record = env[model].browse(f24_id)
                         record._fisconline_watch_quietanze(portal)
                 except (PortalError, requests.RequestException) as error:
                     _logger.info("F24 %s: quietanze not imported: %s", f24_id, error)
@@ -388,12 +451,11 @@ class F24(models.Model):
     def _fisconline_portal(self, company, login, password, login_pin):
         """A portal session working for `company`, the taxpayer of record A.
         The password and the PIN end here: the session holds cookies only."""
+        code = company._l10n_it_f24_codice_fiscale()
         portal = Portal()
         try:
             portal.login(login, password, login_pin)
-            portal.work_for(
-                codicefiscale.compact(company.partner_id.l10n_it_codice_fiscale)
-            )
+            portal.work_for(code)
         except LoginRefused as error:
             portal.logout()
             typed = ((login or "").strip().upper(), password, (login_pin or "").strip())

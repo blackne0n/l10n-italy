@@ -267,17 +267,87 @@ class TestFisconline(Common, TransactionCase):
                 error=f24_send.SendError("HTTP 401: Fisconline refused the login")
             )
         self.assertRecordValues(
-            self.f24, [{"state": "draft", "fisconline_state": False}]
+            self.f24,
+            [
+                {
+                    "state": "draft",
+                    "fisconline_state": False,
+                    "fisconline_file": False,
+                    "fisconline_date": False,
+                }
+            ],
         )
         with patch(f"{MODULE}.f24.check", return_value=KO):
             with self.assertRaisesRegex(UserError, "refuses"):
                 self._send()
 
     def test_already_sent(self):
-        protocol, _upload = self._send(error=f24_send.AlreadySent(PROTOCOL))
-        self.assertEqual(protocol, PROTOCOL)
-        self.assertEqual(self.f24.fisconline_state, "received")
+        """The earlier upload's receipt is searched from its day, the
+        protocol's; payments already another F24's are refused."""
+        earlier = "26120100000000001"
+        protocol, _upload = self._send(error=f24_send.AlreadySent(earlier))
+        self.assertEqual(protocol, earlier)
+        self.assertRecordValues(
+            self.f24,
+            [
+                {
+                    "state": "sent",
+                    "fisconline_state": "received",
+                    "fisconline_date": datetime.date(2026, 12, 1),
+                    "fisconline_file": False,
+                }
+            ],
+        )
         self.assertIn("nothing sent now", self._messages())
+        lines = self.f24.f24line_ids.copy_data()
+        copy = self.f24.copy({"f24line_ids": [Command.create(v) for v in lines]})
+        upload = create_autospec(
+            f24_send.send, side_effect=f24_send.AlreadySent(earlier)
+        )
+        with patch.object(f24_send, "send", upload):
+            with self.assertRaisesRegex(UserError, self.f24.name):
+                copy._fisconline_send(**SECRETS)
+        self.assertRecordValues(
+            copy,
+            [{"state": "draft", "protocol_number": False, "fisconline_state": False}],
+        )
+
+    def test_confirm_waits_for_receipt(self):
+        """Confirmed only once accepted: a rejected F24 goes back to draft,
+        which one with its accounting move cannot."""
+        self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
+        self.f24.create_move = False
+        with self.assertRaisesRegex(UserError, "Wait for the receipt"):
+            self.f24.action_confirm()
+        self.assertTrue(self.f24._fisconline_poll(FakePortal([row()])))
+        self.f24.action_confirm()
+        self.assertEqual(self.f24.state, "confirmed")
+
+    def test_no_codice_fiscale(self):
+        """Said before any login, in the cron's log too."""
+        self.company.partner_id.l10n_it_codice_fiscale = False
+        with patch(f"{MODULE}.Portal") as portal:
+            with self.assertRaisesRegex(UserError, "codice fiscale"):
+                self.f24._fisconline_portal(self.company, *LOGIN.values())
+        portal.assert_not_called()
+
+    def test_work_for(self):
+        """A login with no delegation for the company would read its own
+        receipts and Cassetto: refused, unless it is the company's own."""
+        portal = Portal()
+        portal.user = "RSSMRA80A01H501U"
+        answer = Mock(status_code=200)
+        answer.json.return_value = {"listaIncarichi": [{"chiave": "99999999999"}]}
+        with patch.object(Portal, "_call", return_value=answer) as call:
+            with self.assertRaisesRegex(PortalError, "no delegation for " + CF):
+                portal.work_for(CF)
+            portal.user = CF
+            portal.work_for(CF)
+        self.assertNotIn("cambiautenza", str(call.call_args_list))
+
+    def test_diagnostic_without_field(self):
+        line = Diagnostic("error", "E999", "A", None, None, "file")
+        self.assertEqual(self.f24._fisconline_diagnostic(line), "File: file [E999]")
 
     def test_outcome_unknown(self):
         protocol, _upload = self._send(
@@ -297,6 +367,19 @@ class TestFisconline(Common, TransactionCase):
         )
 
     def test_never_arrived(self):
+        self.f24.fisconline_state = "sending"  # its upload may still run
+        with self.assertRaisesRegex(UserError, "may still be running"):
+            self.f24.action_fisconline_lost()
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE l10n_it_f24 SET write_date = write_date - interval '2 hours' "
+            "WHERE id = %s",
+            [self.f24.id],
+        )
+        self.f24.invalidate_recordset(["write_date"])
+        self.f24.action_fisconline_lost()  # a worker that died uploading
+        self.assertEqual(self.f24.fisconline_state, "lost")
+        self.f24.fisconline_state = False
         self._send(error=f24_send.OutcomeUnknown("upload interrupted"))
         clerk = new_test_user(self.env, "f24clerk", groups="account.group_account_user")
         with self.assertRaises(AccessError):
@@ -521,7 +604,7 @@ class TestFisconline(Common, TransactionCase):
     def test_saved_login(self):
         """Encrypted with the configured key, readable by the system only,
         skipped (and kept) under another key."""
-        for key in ("", "not a key"):
+        for key in ("", "not a key", False):
             self._key(key)
             with self.assertRaisesRegex(UserError, KEY_OPTION):
                 self.company._fisconline_save_login(*LOGIN.values())

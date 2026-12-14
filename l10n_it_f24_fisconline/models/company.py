@@ -20,7 +20,8 @@ KEY_OPTION = "f24_fisconline_key"  # in odoo.conf, see the module's configuratio
 def fernet():
     """The box of the configured key, or None: no key, or not a Fernet key."""
     try:
-        return Fernet(config.get(KEY_OPTION, "").encode())
+        # a bare "False" in odoo.conf is read as a bool
+        return Fernet(str(config.get(KEY_OPTION) or "").encode())
     except ValueError:
         return None
 
