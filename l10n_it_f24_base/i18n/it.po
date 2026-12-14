@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:54+0000\n"
+"POT-Creation-Date: 2026-12-14 13:19+0000\n"
 "PO-Revision-Date: 2026-12-12 16:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -196,12 +196,10 @@ msgstr "Icona tipo di attività"
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.l10n_it_f24_tributecode_update_form
 msgid ""
 "Adds the new tax codes of the table of the Agenzia delle Entrate\n"
-"                    and updates descriptions and formats of the others: "
-"accounts are kept."
+"                    and updates descriptions and formats of the others: accounts are kept."
 msgstr ""
 "Aggiunge i nuovi codici tributo della tabella dell'Agenzia delle Entrate\n"
-"                    e aggiorna descrizioni e formati degli altri: i conti "
-"restano."
+"                    e aggiorna descrizioni e formati degli altri: i conti restano."
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields.selection,name:l10n_it_f24_base.selection__l10n_it_f24_line__section__altro_previdence
@@ -465,10 +463,11 @@ msgstr "Conto a debito predefinito"
 #. module: l10n_it_f24_base
 #. odoo-python
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
-msgid "Delega: payment date %(date)s, EUR %(amount).2f, protocol %(protocol)s."
+msgid ""
+"Delega: payment date %(date)s, EUR %(amount).2f, protocol %(protocol)s."
 msgstr ""
-"Delega: data di pagamento %(date)s, EUR %(amount).2f, protocollo %"
-"(protocol)s."
+"Delega: data di pagamento %(date)s, EUR %(amount).2f, protocollo "
+"%(protocol)s."
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__description
@@ -1090,6 +1089,11 @@ msgid "Period To (mm/aaaa)"
 msgstr "Periodo a mm/aaaa"
 
 #. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Print F24"
+msgstr "Stampa F24"
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__protocol_number
 msgid "Protocol Number"
 msgstr "Numero di protocollo"
@@ -1203,8 +1207,8 @@ msgstr "Utente responsabile"
 #. odoo-python
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid ""
-"Ricevuta di invio of file %(file)s: protocol %(protocol)s, payment date %"
-"(date)s, EUR %(amount).2f."
+"Ricevuta di invio of file %(file)s: protocol %(protocol)s, payment date "
+"%(date)s, EUR %(amount).2f."
 msgstr ""
 "Ricevuta di invio del file %(file)s: protocollo %(protocol)s, data di "
 "pagamento %(date)s, EUR %(amount).2f."
@@ -1232,8 +1236,8 @@ msgid ""
 "Section %(section)s has %(count)s lines but the F24 form holds %(rows)s: "
 "split it into two F24s."
 msgstr ""
-"La sezione %(section)s ha %(count)s righe ma il modello F24 ne contiene %"
-"(rows)s: dividerlo in due F24."
+"La sezione %(section)s ha %(count)s righe ma il modello F24 ne contiene "
+"%(rows)s: dividerlo in due F24."
 
 #. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24_line__office_code
@@ -1351,7 +1355,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_base/wizards/f24_import.py:0
 msgid ""
-"The document has no payment date: it was set to the day protocol %s was sent."
+"The document has no payment date: it was set to the day protocol %s was "
+"sent."
 msgstr ""
 "Il documento non ha la data di pagamento: è stata impostata al giorno di "
 "invio del protocollo %s."
@@ -1396,6 +1401,11 @@ msgstr "Questo F24 è inviato dall'intermediario: nessun file."
 
 #. module: l10n_it_f24_base
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "This F24 on the Agenzia's form (Modello F24), as a PDF."
+msgstr "Questo F24 sul modello dell'Agenzia (Modello F24), in PDF."
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_tree
 msgid "Total"
 msgstr "Totale"
@@ -1430,10 +1440,8 @@ msgstr "Aggiorna da Agenzia Entrate"
 #: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_import_form
 msgid ""
 "Upload deleghe F24 (to pay, or printed after sending), quietanze,\n"
-"                    ricevute di invio and annullamenti. Each one is attached "
-"to the F24\n"
-"                    with the same protocol, file name, or payment date and "
-"amount;\n"
+"                    ricevute di invio and annullamenti. Each one is attached to the F24\n"
+"                    with the same protocol, file name, or payment date and amount;\n"
 "                    otherwise a new F24 is created."
 msgstr ""
 "Caricare deleghe F24 (da pagare, o stampate dopo l'invio), quietanze, "
@@ -1509,5 +1517,5 @@ msgid ""
 "no payment date and no matching F24: import it with its receipt or "
 "quietanza, or create the F24 first."
 msgstr ""
-"nessuna data di pagamento e nessun F24 corrispondente: importarlo con la sua "
-"ricevuta o quietanza, oppure creare prima l'F24."
+"nessuna data di pagamento e nessun F24 corrispondente: importarlo con la sua"
+" ricevuta o quietanza, oppure creare prima l'F24."

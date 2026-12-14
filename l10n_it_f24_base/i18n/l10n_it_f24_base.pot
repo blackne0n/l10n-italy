@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0+e-20260723\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:54+0000\n"
-"PO-Revision-Date: 2026-12-13 15:54+0000\n"
+"POT-Creation-Date: 2026-12-14 13:19+0000\n"
+"PO-Revision-Date: 2026-12-14 13:19+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -1081,6 +1081,11 @@ msgid "Period To (mm/aaaa)"
 msgstr ""
 
 #. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "Print F24"
+msgstr ""
+
+#. module: l10n_it_f24_base
 #: model:ir.model.fields,field_description:l10n_it_f24_base.field_l10n_it_f24__protocol_number
 msgid "Protocol Number"
 msgstr ""
@@ -1363,6 +1368,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_it_f24_base/models/f24.py:0
 msgid "This F24 is sent by the intermediary: no file."
+msgstr ""
+
+#. module: l10n_it_f24_base
+#: model_terms:ir.ui.view,arch_db:l10n_it_f24_base.view_l10n_it_f24_form
+msgid "This F24 on the Agenzia's form (Modello F24), as a PDF."
 msgstr ""
 
 #. module: l10n_it_f24_base
