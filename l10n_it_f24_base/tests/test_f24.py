@@ -1,5 +1,6 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 import base64
+import datetime
 import io
 from unittest.mock import Mock, patch
 
@@ -11,6 +12,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, TransactionCase, tagged
 from odoo.tools.pdf import PdfFileReader
 
+from ..models.f24_pdf import f24_pdf
 from ..wizards.f24_import import parse_f24_pdf
 
 CF = "12345670546"  # synthetic partita IVA, the example of l10n_it_edi
@@ -249,6 +251,42 @@ class TestF24(TransactionCase):
                 },
             ],
             other_ente_code="0001",
+        )
+
+    def test_print_pdf(self):
+        """On the Agenzia's form, and read back by the importer as a delega
+        with this F24's lines: each value sits in the column it reads. Never
+        attached."""
+        f24 = self._all_sections()
+        url = f24.action_print_f24_pdf()["url"]
+        download = self.env["l10n_it.f24.download"].browse(int(url.split("/")[4]))
+        self.assertEqual(download.name, f"{f24.name.replace('/', '-')}.pdf")
+        doc = parse_f24_pdf(base64.b64decode(download.file))
+        self.assertEqual(
+            (doc["kind"], doc["vat"], doc["payment_date"], doc["amount"]),
+            ("delega", CF, datetime.date(2027, 1, 18), round(f24.amount, 2)),
+        )
+        self.assertIsNone(doc["lines"])  # the importer skips "altri enti"
+        self.assertFalse(
+            self.env["ir.attachment"].search(
+                [("res_model", "=", f24._name), ("res_id", "=", f24.id)]
+            )
+        )
+        f24.f24line_ids.filtered(
+            lambda line: line.section == "altro_previdence"
+        ).unlink()
+        doc = parse_f24_pdf(f24_pdf(f24))
+        self.assertEqual(
+            sorted(
+                (line["section"], line.get("code") or line["office_code"])
+                + (line["debit"], line["credit"])
+                for line in doc["lines"]
+            ),
+            sorted(
+                (line.section, line.codice_tributo.code or line.office_code)
+                + (line.debit, line.credit)
+                for line in f24.f24line_ids
+            ),
         )
 
     def test_file_name(self):

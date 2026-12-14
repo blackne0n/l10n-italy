@@ -109,6 +109,16 @@ Select F24s in the list (e.g. filtered by payment date) and use Actions
 with the documents in payment date order. The .f24 file of each F24 is
 downloaded from its form.
 
+**Printing**
+
+"Print F24" on an F24 writes it on the Agenzia's own form, the first
+page of the Modello F24 ordinario (2013 edition,
+``data/modello_f24.pdf``, unchanged from the Agenzia's "modello e
+istruzioni" page), with what its file says: contributor, every section's
+rows, totals and saldi, the saldo finale, the payment date and the IBAN.
+Made at each click and never attached: the importer would read it back
+as a delega.
+
 Known issues / Roadmap
 ======================
 
