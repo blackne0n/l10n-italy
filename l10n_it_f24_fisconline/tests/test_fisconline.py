@@ -363,9 +363,10 @@ class TestFisconline(Common, TransactionCase):
 
     def test_watch_thread(self):
         """The watch started after the commit: its own cursor, a poll, the
-        logout. Run in this thread, on the test transaction."""
+        quietanze, the logout. Run in this thread, on the test transaction."""
         self._send(f24_send.Receipt(PROTOCOL, "00 ok"))
-        portal = FakePortal([row()])
+        # a quietanza nobody tracked: it creates its F24, said on this one
+        portal = FakePortal([row()], paid=[paid_row()], pdf=quietanza())
         portal.login, portal.work_for, portal.logout = Mock(), Mock(), Mock()
         with patch(f"{MODULE}.Portal", return_value=portal):
             self.f24._fisconline_watch(**LOGIN)
@@ -380,6 +381,12 @@ class TestFisconline(Common, TransactionCase):
         portal.logout.assert_called_once()
         self.f24.invalidate_recordset()
         self.assertEqual(self.f24.fisconline_state, "accepted")
+        created = self.env["l10n_it.f24"].search([("protocol_number", "=", PAID)])
+        self.assertTrue(created)
+        self.assertIn(
+            f"Quietanze imported from the Cassetto fiscale: {created.name}",
+            self._messages(),
+        )
 
     def test_real_sogei(self):
         """The base module's file through SOGEI's checker (pyF24's port) and
@@ -444,8 +451,12 @@ class TestFisconline(Common, TransactionCase):
         """The nightly check: no login, one activity per F24 whose quietanza
         should be in the Cassetto by now, gone once it is imported."""
         self._send(f24_send.Receipt(PAID, "00 ok"))
-        self.f24.payment_date = fields.Date.today() - datetime.timedelta(days=10)
         due = self.env.ref(QUIETANZA_ACTIVITY)
+        # older than an import looks: an activity nothing would clear
+        self.f24.payment_date = fields.Date.today() - datetime.timedelta(days=90)
+        self.f24._cron_fisconline_quietanze()
+        self.assertNotIn(due, self.f24.activity_ids.activity_type_id)
+        self.f24.payment_date = fields.Date.today() - datetime.timedelta(days=10)
         self.f24._cron_fisconline_quietanze()
         self.f24._cron_fisconline_quietanze()
         self.assertEqual(
@@ -478,6 +489,18 @@ class TestPortal(TransactionCase):
         self.assertIn("INVALID_CREDENTIALS", str(raised.exception))
         self.assertNotIn("Never-Stored-1", str(raised.exception))
         self.assertEqual(post.call_args.kwargs["json"]["username"], "RSSMRA80A01H501U")
+
+    def test_cassetto_list_page(self):
+        """Only the list page counts: a login or error page served with 200
+        must not read as a year without payments."""
+        portal = Portal()
+        page = Mock(status_code=200, headers={})
+        with patch.object(portal.http, "get", return_value=page):
+            page.content = b"<html><title>Accesso</title></html>"
+            with self.assertRaisesRegex(PortalError, "not the list"):
+                portal.quietanze(2026)
+            page.content = (VERS + '<FORM name="date" method="POST">').encode()
+            self.assertEqual(len(portal.quietanze(2026)), 2)
 
     def test_parse_quietanze(self):
         rows = parse_quietanze(VERS)

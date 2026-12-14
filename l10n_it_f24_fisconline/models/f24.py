@@ -291,8 +291,8 @@ class F24(models.Model):
             finally:
                 try:  # still logged in: bring in the quietanze as well
                     with registry.cursor() as cr:
-                        F24 = api.Environment(cr, uid, {})[model]
-                        F24._fisconline_quietanze(portal, F24.browse(f24_id).company_id)
+                        record = api.Environment(cr, uid, {})[model].browse(f24_id)
+                        record._fisconline_watch_quietanze(portal)
                 except (PortalError, requests.RequestException) as error:
                     _logger.info("F24 %s: quietanze not imported: %s", f24_id, error)
                 except Exception:
@@ -303,6 +303,16 @@ class F24(models.Model):
             target=watch, name=f"f24-receipt-{f24_id}", daemon=True
         )
         self.env.cr.postcommit.add(thread.start)
+
+    def _fisconline_watch_quietanze(self, portal):
+        """At the end of this F24's receipt watch, still logged in: the new
+        quietanze, said in its chatter as nobody is watching the page."""
+        done, notes = self._fisconline_quietanze(portal, self.company_id)
+        if done or notes:
+            self.message_post(
+                body=_("Quietanze imported from the Cassetto fiscale: %s")
+                % "; ".join([", ".join(done.mapped("name")) or _("none"), *notes])
+            )
 
     @api.model
     def _fisconline_portal(self, company, login, password, login_pin):
@@ -413,22 +423,26 @@ class F24(models.Model):
     @api.model
     def _cron_fisconline_quietanze(self):
         """Nightly, without a login: an activity on each F24 whose quietanza
-        the Cassetto should show by now. Its note links to the import page."""
+        the Cassetto should show by now, within what an import looks at. Its
+        note links to the import page."""
+        today = fields.Date.context_today(self)
         due = self.search(
             [
                 ("state", "in", ("sent", "confirmed")),
                 ("protocol_number", "!=", False),
-                (
-                    "payment_date",
-                    "<=",
-                    fields.Date.context_today(self) - timedelta(days=QUIETANZA_LAG),
-                ),
+                ("payment_date", "<=", today - timedelta(days=QUIETANZA_LAG)),
+                ("payment_date", ">=", today - timedelta(days=QUIETANZA_DAYS)),
             ]
         )
         kind = self.env.ref(QUIETANZA_ACTIVITY)
         for f24 in due - due._fisconline_quietanza_held():
             if kind not in f24.activity_ids.activity_type_id:
-                f24.activity_schedule(QUIETANZA_ACTIVITY, user_id=f24.create_uid.id)
+                user = f24.create_uid
+                # a bot or a user without access: the activity type's default
+                f24.activity_schedule(
+                    QUIETANZA_ACTIVITY,
+                    user_id=user.has_group("account.group_account_user") and user.id,
+                )
 
     def _fisconline_poll(self, portal, last=False):
         """One search of the receipts. True when the watch is over: a receipt

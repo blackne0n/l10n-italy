@@ -182,6 +182,9 @@ Known issues / Roadmap
   must be that row's.
 - The importer has read one single-line Erario quietanza from the
   Cassetto: quietanze with more sections are untested.
+- The Cassetto lists the 29/12/2025 payment under 2026: a payment of the
+  last days of December may wait for January's import, when that year is
+  read too.
 
 Bug Tracker
 ===========

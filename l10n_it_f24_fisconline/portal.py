@@ -34,6 +34,7 @@ ROW_DATE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")  # 16/1/2026 too
 ROW_AMOUNT = re.compile(r'headers="importo"[^>]*>\s*([\d.]+,\d\d)', re.I)
 ROW_PROTOCOL = re.compile(r'headers="protocollo"[^>]*>\s*(\d{17})', re.I)
 ROW_PDF = re.compile(r'href="([^"]*Ric=DetF24[^"]*stampa=Q)"', re.I)
+LIST_PAGE = re.compile(r'<form\b[^>]*name="date"', re.I)  # outside the table
 UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
@@ -155,13 +156,22 @@ class Portal:
             r = self._call(CASSHOME, "GET", path)
             if r.status_code >= 400:
                 raise PortalError(f"Cassetto {path}: HTTP {r.status_code}")
+        self._list("Ric=VERS")  # the way in of the Cassetto's own menu
 
     def quietanze(self, year):
         """The F24s of `year` that the Cassetto shows with a quietanza: dicts
         date, amount, protocol, url. Download a url before listing another
         year: it holds the row's position in this list."""
-        page = self._page(f"/cassfisc-web/CassettoFiscaleServlet?Ric=F24&Anno={year}")
-        return parse_quietanze(page.content.decode("iso-8859-1"))
+        return parse_quietanze(self._list(f"Ric=F24&Anno={year}"))
+
+    def _list(self, query):
+        """An "Elenco modelli F24" page. Anything else is refused: an error or
+        login page would read as a year without payments."""
+        r = self._page(f"/cassfisc-web/CassettoFiscaleServlet?{query}")
+        text = r.content.decode("iso-8859-1")
+        if not LIST_PAGE.search(text):
+            raise PortalError(f"Cassetto {query}: not the list of F24 payments")
+        return text
 
     def quietanza_pdf(self, row):
         r = self._page(row["url"])
